@@ -32,6 +32,7 @@ test('every voice has its file, and one always answers', () => {
   assert.ok(pick('fajr').fajr, 'Fajr gets a Fajr adhan');
   assert.ok(!pick('main').fajr && pick('main').id !== 'tone', 'the other prayers get the usual adhan');
   assert.equal(pick('main', { main: 'doha' }).id, 'doha');
+  assert.equal(pick('fajr', { main: 'doha', fajr: 'same' }).id, 'doha', 'one muezzin for every prayer');
 });
 
 test('audio is recognised by its bytes, not its name', () => {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { LANGUAGES } from '../../public/js/i18n.js';
 import { publicFile } from '../helpers.mjs';
 import {
-  DAMASCUS, open, stored,
+  closeSheet, DAMASCUS, open, openSheet, SHEETS, stored,
 } from './browser.mjs';
 
 const texts = Object.fromEntries(Object.keys(LANGUAGES).map((id) => [
@@ -56,7 +56,9 @@ test('a chosen language changes everything at once and is remembered', async () 
   assert.match(await page.textContent('#dates'), /26\. Dezember 2026/);
   assert.equal(await page.textContent('#next-time'), '17:34');
   assert.match(await page.title(), /17:34/);
+  await openSheet(page, 'settings-sheet');
   assert.ok(await page.isHidden('#digits-field'));
+  await closeSheet(page);
   await page.click('#open-places');
   assert.equal(await page.inputValue('#country'), 'SY');
   assert.match(await page.textContent('#results'), /Aleppo.*Syrien/);
@@ -67,6 +69,7 @@ test('a chosen language changes everything at once and is remembered', async () 
   assert.equal((await stored(page)).lang, 'de');
 
   // The clock stays as the language has it until the person changes it.
+  await openSheet(page, 'settings-sheet');
   await page.selectOption('#madhab', 'hanafi');
   assert.equal((await stored(page)).hour12, null);
   await page.selectOption('#hour12', '12');
@@ -125,6 +128,23 @@ test('every language fits small phones, tablets and laptops', async () => {
           .map((e) => e.textContent.slice(0, 40)),
       }), names);
       assert.deepEqual(report, { next: [], overflow: 0, outside: [], cut: [] }, `${id} ${width}x${height}`);
+      if (width > 390) continue;
+      for (const sheet of SHEETS) {
+        await openSheet(page, sheet);
+        const inside = await page.evaluate((name) => {
+          const box = document.getElementById(name);
+          const table = document.querySelector('.days');
+          return {
+            overflow: box.scrollWidth - box.clientWidth,
+            days: innerWidth >= 390 && name === 'days-sheet' ? table.scrollWidth - table.clientWidth : 0,
+            cut: [...box.querySelectorAll('h2,h3,button,label,p,span,legend')]
+              .filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
+              .map((e) => e.textContent.slice(0, 40)),
+          };
+        }, sheet);
+        assert.deepEqual(inside, { overflow: 0, days: 0, cut: [] }, `${id} ${width} ${sheet}`);
+        await closeSheet(page);
+      }
     }
     await page.context().close();
   }

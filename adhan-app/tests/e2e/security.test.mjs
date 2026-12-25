@@ -36,6 +36,7 @@ test('every response carries strict security headers', async () => {
     assert.equal(headers.get('referrer-policy'), 'no-referrer');
     assert.match(headers.get('strict-transport-security'), /max-age=\d{8}/);
     assert.match(headers.get('permissions-policy'), /camera=\(\).*microphone=\(\)/);
+    assert.match(headers.get('permissions-policy'), /gyroscope=\(self\), magnetometer=\(self\)/, 'the compass, for this site alone');
   }
 });
 
@@ -56,6 +57,7 @@ test('nothing is ever requested from another site', async () => {
   await page.click('#locate');
   await page.waitForFunction(() => document.getElementById('place-name').textContent === 'دمشق');
   await page.click('#arm');
+  await page.click('[data-sheet=voices-sheet]');
   await page.locator('#voices [data-play]').first().click();
   await page.waitForTimeout(500);
   assert.ok(requests.length > 10);
@@ -183,6 +185,7 @@ test('the source has none of the calls that turn text into code', () => {
 
 test('settings keep nothing beyond the chosen place and preferences', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
+  await page.click('[data-sheet=settings-sheet]');
   await page.selectOption('#madhab', 'hanafi');
   const keys = Object.keys(await stored(page)).sort();
   assert.deepEqual(keys, ['adjust', 'alerts', 'digits', 'hour12', 'jumuah', 'keepAwake', 'lang', 'madhab', 'method', 'place', 'sound', 'voice', 'volume']);

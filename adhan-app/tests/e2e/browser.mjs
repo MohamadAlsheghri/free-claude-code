@@ -6,6 +6,8 @@ import { start } from '../../server.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 export const DAMASCUS = { name: 'دمشق', country: 'SY', lat: 33.51, lon: 36.29, tz: 'Asia/Damascus' };
+// Damascus, Saturday 26 December 2026: Maghrib is at 17:34, 14:34 UTC.
+export const BEFORE_MAGHRIB = '2026-12-26T14:33:56Z';
 export const server = await start();
 export const URL_ = `http://localhost:${server.address().port}/`;
 export const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
@@ -15,8 +17,16 @@ after(async () => {
   server.closeAllConnections();
 });
 
-/** A browser window whose device language is Syrian Arabic unless a test says otherwise. */
-export const newContext = (options) => browser.newContext({ locale: 'ar-SY', ...options });
+/** A browser window whose device language is Syrian Arabic unless a test says otherwise. It asks for
+ *  less motion, so that sheets open at once; the motion has a test of its own. */
+export const newContext = (options) => browser.newContext({ locale: 'ar-SY', reducedMotion: 'reduce', ...options });
+
+export const SHEETS = ['voices-sheet', 'days-sheet', 'settings-sheet', 'closed-sheet', 'about-sheet'];
+export const openSheet = (page, id) => page.click(`[data-sheet=${id}]`);
+export async function closeSheet(page) {
+  await page.click('dialog[open] .close');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+}
 
 /** Open the app. `settings` is written to storage first, once; `now` sets a running clock. */
 export async function open({ settings, now, context: given, url = URL_, ...options } = {}) {

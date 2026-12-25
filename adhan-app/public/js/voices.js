@@ -64,20 +64,16 @@ export const BUILT_IN = [
     fajr: true,
     credit: { text: 'Heleste, ambientfeel.t.me, edited (Public Domain)', url: 'https://archive.org/details/aporee_63024_72492' },
   },
-  {
-    id: 'kalkan-fajr',
-    file: 'audio/kalkan-fajr.mp3',
-    seconds: 287,
-    fajr: true,
-    credit: { text: 'Piotrek Zyla, edited (Public Domain)', url: 'https://archive.org/details/aporee_58326_66906' },
-  },
   { id: 'tone', file: 'audio/tone.mp3', seconds: 18 },
 ];
 
+/** Chosen for Fajr, it means: no recording of its own, the same muezzin as the other prayers. */
+export const SAME = 'same';
+
 /** The voice for a prayer: the chosen one if it still exists, else the first that suits it. */
 export function chooseVoice(voices, chosen, slot) {
-  const suits = (v) => (slot === 'fajr' ? v.fajr : !v.fajr);
-  return voices.find((v) => v.id === chosen[slot])
-    ?? voices.find((v) => v.file && suits(v) && v.id !== 'tone')
+  const own = slot === 'fajr' && chosen.fajr !== SAME ? 'fajr' : 'main';
+  return voices.find((v) => v.id === chosen[own])
+    ?? voices.find((v) => v.file && v.id !== 'tone' && Boolean(v.fajr) === (own === 'fajr'))
     ?? voices.find((v) => v.id === 'tone');
 }

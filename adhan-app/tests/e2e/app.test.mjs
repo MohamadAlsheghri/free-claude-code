@@ -4,11 +4,9 @@ import test from 'node:test';
 import { BUILT_IN } from '../../public/js/voices.js';
 import { publicFile } from '../helpers.mjs';
 import {
-  DAMASCUS, newContext, open, stored, URL_,
+  BEFORE_MAGHRIB, closeSheet, DAMASCUS, newContext, open, openSheet, SHEETS, stored, URL_,
 } from './browser.mjs';
 
-// Damascus, Saturday 26 December 2026: Maghrib is at 17:34, 14:34 UTC.
-const BEFORE_MAGHRIB = '2026-12-26T14:33:56Z';
 const plays = (page) => page.evaluate(() => window.played.length);
 
 test('a first visit shows Makkah and asks for a city; the choice survives a reload', async () => {
@@ -78,9 +76,12 @@ test('the adhan sounds at the minute, once, and can be stopped', async () => {
 
 test('every voice that ships plays in the browser, and stops', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
+  await openSheet(page, 'voices-sheet');
+  assert.equal(BUILT_IN.filter((v) => v.id !== 'tone').length, 10, 'ten muezzins in all');
   for (const { id, fajr } of BUILT_IN) {
     const before = await plays(page);
-    const button = page.locator(`#voices-${fajr ? 'fajr' : 'main'} [data-play="${id}"]`);
+    if (fajr) await page.selectOption('#voice-fajr', id);
+    const button = page.locator(`${fajr ? '#fajr-play' : '#voices-main'} [data-play="${id}"]`);
     await button.click();
     await page.waitForFunction((n) => window.played.length === n + 1, before);
     await page.waitForFunction(() => Number(document.getElementById('voices').style.getPropertyValue('--played')) > 0);
@@ -92,32 +93,40 @@ test('every voice that ships plays in the browser, and stops', async () => {
   await page.context().close();
 });
 
-test('Fajr and the other prayers each keep their own voice', async () => {
+test('one list serves every prayer; Fajr has its own recording unless the person wants the same', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
-  const chosen = () => page.locator('#voices input:checked').evaluateAll((inputs) => inputs.map((i) => i.id));
-  assert.deepEqual(await chosen(), ['fajr-doha-fajr', 'main-madinah']);
-  assert.ok(await page.isHidden('#fajr-adam'), 'a voice without the Fajr words is not offered first');
+  const chosen = async () => [await page.locator('#voices-main input:checked').inputValue(), await page.inputValue('#voice-fajr')];
+  assert.equal(await page.textContent('#voice-now'), 'المسجد النبوي');
+  await openSheet(page, 'voices-sheet');
+  assert.deepEqual(await chosen(), ['madinah', 'doha-fajr']);
+  assert.equal(await page.locator('#voices-main [value=doha-fajr]').count(), 0, 'a Fajr adhan is not offered for other prayers');
   await page.click('label:has(#main-moazzam-mirza)');
-  await page.click('#voices-more summary');
-  await page.click('label:has(#fajr-adam)');
-  assert.deepEqual((await stored(page)).voice, { main: 'moazzam-mirza', fajr: 'adam' });
+  await page.selectOption('#voice-fajr', 'same');
+  assert.equal(await page.getAttribute('#fajr-play [data-play]', 'data-play'), 'moazzam-mirza');
+  assert.deepEqual((await stored(page)).voice, { main: 'moazzam-mirza', fajr: 'same' });
+  await closeSheet(page);
+  assert.equal(await page.textContent('#voice-now'), 'معظم بيك ميرزا');
   await page.reload();
   await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
-  assert.deepEqual(await chosen(), ['fajr-adam', 'main-moazzam-mirza']);
-  assert.ok(await page.isVisible('#fajr-adam'), 'the chosen voice is always in sight');
+  assert.deepEqual(await chosen(), ['moazzam-mirza', 'same']);
   await page.context().close();
 });
 
 test('the coming days are listed, a week or a month', async () => {
   const page = await open({ settings: { place: DAMASCUS, digits: 'latn', hour12: false }, now: '2026-12-25T08:00:00Z' });
   const rows = page.locator('#days tbody tr');
+  await openSheet(page, 'days-sheet');
   assert.equal(await rows.count(), 7);
   assert.deepEqual(await page.locator('#days thead th').allTextContents(), ['اليوم', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']);
   assert.match(await rows.first().textContent(), /^السبت 26\D*12/);
   assert.equal(await rows.first().locator('td').nth(4).textContent(), '17:34');
   assert.match(await page.textContent('#days .friday'), /الجمعة/);
+  await closeSheet(page);
+  await openSheet(page, 'settings-sheet');
   await page.selectOption('#hour12', '12');
   assert.equal(await rows.first().locator('td').nth(4).textContent(), '5:34', 'the column already says evening');
+  await closeSheet(page);
+  await openSheet(page, 'days-sheet');
   await page.click('#days-more');
   assert.equal(await rows.count(), 30);
   await page.click('#days-more');
@@ -206,6 +215,7 @@ test('a silenced prayer stays silent', async () => {
 test('on Friday the call is for Jumu\'ah, at the time the mosque sets', async () => {
   const page = await open({ settings: { place: DAMASCUS }, now: '2026-12-25T08:00:00Z' });
   assert.equal(await page.textContent('#next-name'), 'الجمعة');
+  await openSheet(page, 'settings-sheet');
   await page.check('#jumuah-fixed');
   await page.fill('#jumuah-time', '12:50');
   await page.selectOption('#digits', 'latn');
@@ -220,6 +230,7 @@ test('method and manual minutes change the times shown', async () => {
   const page = await open({ settings: { place: DAMASCUS, digits: 'latn', hour12: false }, now: '2026-12-26T06:00:00Z' });
   const isha = () => page.locator('#times time').nth(6).textContent();
   assert.equal(await isha(), '19:00');
+  await openSheet(page, 'settings-sheet');
   await page.click('[aria-label="زيادة العشاء دقيقة"]');
   assert.equal(await isha(), '19:01');
   assert.equal((await page.textContent('#adjust-isha')).replace(/\u200e/g, ''), '+1');
@@ -245,9 +256,10 @@ test('a recording from the device is checked, kept, chosen and removable', async
   await says('أُضيف «أذان جدي»');
   await page.reload();
   const row = page.locator('#voices-main li').filter({ hasText: 'أذان جدي' });
+  await openSheet(page, 'voices-sheet');
   await row.waitFor();
-  assert.ok(await row.locator('input[name=voice-main]').isChecked());
-  assert.equal(await page.locator('#voices-fajr li').filter({ hasText: 'أذان جدي' }).count(), 1, 'it can be the Fajr adhan too');
+  assert.ok(await row.locator('input').isChecked());
+  assert.equal(await page.locator('#voice-fajr option').filter({ hasText: 'أذان جدي' }).count(), 1, 'it can be the Fajr adhan too');
   await row.locator('[data-play]').click();
   await page.waitForFunction(() => window.played.length === 1);
   await row.getByText('حذف').click();
@@ -258,6 +270,7 @@ test('a recording from the device is checked, kept, chosen and removable', async
 
 test('the calendar file downloads', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
+  await openSheet(page, 'closed-sheet');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#calendar')]);
   assert.equal(download.suggestedFilename(), 'miqat.ics');
   assert.match(readFileSync(await download.path(), 'utf8'), /^BEGIN:VCALENDAR\r\n[\s\S]*SUMMARY:أذان الفجر/);
@@ -284,16 +297,23 @@ test('it opens and works with no connection after the first visit', async () => 
 test('it fits phones, tablets, laptops and large screens, with targets big enough to tap', async () => {
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440]]) {
     const page = await open({ settings: { place: DAMASCUS }, viewport: { width, height }, hasTouch: width < 1100 });
-    const report = await page.evaluate(() => ({
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      small: [...document.querySelectorAll('button, select, input:not([type=radio], [type=checkbox], [type=file]), .check, summary')]
-        .filter((e) => e.checkVisibility() && !e.closest('dialog'))
-        .filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)),
-      cut: [...document.querySelectorAll('h1,h2,h3,time,button,label,p')]
-        .filter((e) => e.checkVisibility() && !e.closest('dialog') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
-        .map((e) => e.textContent.slice(0, 40)),
-    }));
-    assert.deepEqual(report, { overflow: 0, small: [], cut: [] }, `${width}x${height}`);
+    for (const sheet of [null, ...SHEETS]) {
+      if (sheet) await openSheet(page, sheet);
+      const report = await page.evaluate((id) => {
+        const box = id ? document.getElementById(id) : document.getElementById('page');
+        const all = (selector) => [...box.querySelectorAll(selector)].filter((e) => e.checkVisibility());
+        return {
+          overflow: id ? box.scrollWidth - box.clientWidth : document.documentElement.scrollWidth - innerWidth,
+          small: all('button, select, input:not([type=radio], [type=checkbox], [type=file]), .check, summary')
+            .filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 80)),
+          cut: all('h1,h2,h3,time,button,label,p')
+            .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
+            .map((e) => e.textContent.slice(0, 40)),
+        };
+      }, sheet);
+      assert.deepEqual(report, { overflow: 0, small: [], cut: [] }, `${width}x${height} ${sheet}`);
+      if (sheet) await closeSheet(page);
+    }
     await page.context().close();
   }
 });

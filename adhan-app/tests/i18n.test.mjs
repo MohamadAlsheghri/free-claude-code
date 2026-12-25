@@ -27,14 +27,14 @@ test('every language has every text, with the same blanks to fill and no markup'
 });
 
 test('every text the app asks for exists, and none is left over', () => {
-  const code = ['app', 'recordings', 'i18n'].map((name) => read(`js/${name}.js`)).join('\n');
+  const code = ['app', 'compass', 'recordings', 'i18n'].map((name) => read(`js/${name}.js`)).join('\n');
   const used = new Set([
     ...[...html.matchAll(/data-t(?:-label|-placeholder)?="([^"]+)"/g)].map((m) => m[1]),
     ...[...code.matchAll(/'([a-z]+(?:\.[a-z0-9]+)*)'/g)].map((m) => m[1]).filter((k) => k in texts.ar),
     ...Object.keys(METHODS).map((id) => `m.${id}`),
     ...ALERTS.map((id) => `alert.${id}`),
     ...[...ALERT_IDS, 'sunrise', 'sunset'].map((id) => `prayer.${id}`),
-    ...BUILT_IN.flatMap((v) => [`voice.${v.id}`, `voice.${v.id}.detail`]),
+    ...BUILT_IN.flatMap((v) => [`voice.${v.id}`, ...(v.fajr ? [] : [`voice.${v.id}.detail`])]),
   ]);
   for (const [, key] of code.matchAll(/\bt\('([^']+)'/g)) used.add(key);
   assert.deepEqual([...used].sort(), Object.keys(texts.ar).sort());

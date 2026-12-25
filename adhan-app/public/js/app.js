@@ -1,11 +1,16 @@
 import { calendarFile } from './calendar.js';
-import { createDial } from './dial.js';
+import { mayHaveCompass, watchHeading } from './compass.js';
+import { createDial, skyAt } from './dial.js';
 import { $, h, s, setText } from './dom.js';
 import { createFormat } from './format.js';
 import {
   language, LANGUAGES, localeFor, pickLanguage, setLanguage, t,
 } from './i18n.js';
+import { declination, loadMagnetic } from './magnetic.js';
 import { METHODS, methodFor } from './methods.js';
+import {
+  leanable, lower, prepareSheet, raise, setLean,
+} from './motion.js';
 import { loadCities, placeFromCity, placeFromFix, searchCities } from './places.js';
 import { createPlayer } from './player.js';
 import {
@@ -18,7 +23,7 @@ import {
 import {
   addDays, dayIn, dayTimes, dueEvents, fridayFrom, isFriday, nextEvent, timeline,
 } from './times.js';
-import { BUILT_IN, chooseVoice } from './voices.js';
+import { BUILT_IN, chooseVoice, SAME } from './voices.js';
 
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha', 'jumuah'];
 const COLUMNS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -39,7 +44,7 @@ const policy = globalThis.trustedTypes?.createPolicy('miqat', {
 const scriptUrl = (url) => (policy ? policy.createScriptURL(url) : url);
 
 const settings = load();
-const dial = createDial($('dial'));
+const dial = createDial($('dial'), $('ground'));
 const compass = createCompass($('compass'));
 const player = createPlayer(renderPlaying, renderProgress);
 let recordings = [];
@@ -48,6 +53,11 @@ let format;
 let today;
 let events = [];
 let daysShown = WEEK;
+let magnetic = null;
+let stopCompass = null;
+let heading = null; // where the device points, from true north, while its compass is on
+let facing = false;
+let lean = [0, 0];
 let lastCheck = new Date();
 let lastMinute = -1;
 let serviceWorker = null;
@@ -120,21 +130,92 @@ function renderDays() {
 function renderQibla(now) {
   const qibla = qiblaOf(place());
   $('qibla').hidden = qibla === null;
-  if (qibla === null) return;
+  if (qibla === null) {
+    endCompass();
+    return;
+  }
   const { azimuth, altitude } = sunPosition(now, place());
   const up = altitude > 0;
-  compass.draw(qibla, up ? azimuth : null, SIDES.filter((_, i) => i % 2 === 0).map((key) => t(key)));
+  const live = heading !== null;
+  const by = turn(live ? heading : azimuth, qibla);
+  // Once facing it, a trembling hand does not count as turning away.
+  const faces = live && Math.abs(by) < (facing ? 7 : 4);
+  if (faces && !facing) navigator.vibrate?.(60);
+  facing = faces;
+  compass.draw({
+    qibla, heading, facing, sunAt: up ? azimuth : null, sides: SIDES.filter((_, i) => i % 2 === 0).map((key) => t(key)),
+  });
   setText($('qibla-degrees'), format.degrees(qibla));
   setText($('qibla-side'), t(SIDES[Math.round(qibla / 45) % 8]));
-  const by = turn(azimuth, qibla);
+
   const angle = format.degrees(Math.abs(by));
   let hint = t('qibla.wait');
-  // Near the zenith the sun points nowhere in particular.
-  if (up && altitude < 75) {
+  if (facing) hint = t('compass.facing');
+  else if (live) hint = by > 0 ? t('compass.right', { angle }) : t('compass.left', { angle });
+  else if (up && altitude < 75) { // near the zenith the sun points nowhere in particular
     if (Math.abs(by) < 3) hint = t('qibla.sun');
     else hint = by > 0 ? t('qibla.right', { angle }) : t('qibla.left', { angle });
   }
+  $('qibla-sun').setAttribute('aria-live', facing ? 'polite' : 'off'); // read out only the arrival
   setText($('qibla-sun'), hint);
+}
+
+/* ---------- the device's own compass ---------- */
+
+let frame = 0;
+function readCompass(reading) {
+  lean = lean.map((old, i) => old + (reading.lean[i] / 30 - old) * 0.2);
+  setLean($('compass-space'), ...lean);
+  if (!stopCompass) return;
+  setText($('compass-status'), t(reading.weak ? 'compass.weak' : 'compass.hold'));
+  if (reading.heading === null) return;
+  const now = new Date();
+  const north = declination(magnetic, now, place());
+  // Follow the readings smoothly: they jump by a few degrees even on a table.
+  heading = heading === null ? reading.heading + north
+    : heading + turn(heading, reading.heading + north) * 0.25;
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => renderQibla(now));
+}
+
+function renderCompass() {
+  $('compass-start').hidden = !mayHaveCompass();
+  setText($('compass-start'), t(stopCompass ? 'compass.stop' : 'compass.start'));
+  setText($('compass-status'), '');
+}
+
+function endCompass() {
+  if (!stopCompass) return;
+  stopCompass();
+  stopCompass = null;
+  heading = null;
+  lean = [0, 0];
+  setLean($('compass-space'), 0, 0);
+  cancelAnimationFrame(frame);
+  renderCompass();
+}
+
+async function toggleCompass() {
+  if (stopCompass) {
+    endCompass();
+    renderQibla(new Date());
+    return;
+  }
+  $('compass-start').disabled = true;
+  // Both at once: iPhones ask for permission only while the tap is still fresh.
+  const [watch, model] = await Promise.allSettled([watchHeading(readCompass), loadMagnetic()]);
+  let problem = '';
+  if (watch.status === 'rejected') problem = watch.reason.message;
+  else if (model.status === 'rejected') {
+    watch.value();
+    problem = 'compass.nodata';
+  } else {
+    stopCompass = watch.value;
+    magnetic = model.value;
+  }
+  $('compass-start').disabled = false;
+  renderCompass();
+  if (problem) setText($('compass-status'), t(problem));
 }
 
 function alertSelect(id) {
@@ -173,6 +254,7 @@ function tick() {
   if (minute !== lastMinute) {
     lastMinute = minute;
     dial.moveSun(now);
+    renderSky(now);
     renderQibla(now);
     for (const row of $('times').children) {
       const id = ROWS[[...$('times').children].indexOf(row)];
@@ -184,6 +266,24 @@ function tick() {
     document.title = next
       ? t('title.next', { prayer: prayerName(next.id), time: format.clock(next.at) }) : t('title');
   }
+}
+
+/** The page has the colours of the sky at this time of day. */
+function renderSky(now) {
+  const { dataset } = document.documentElement;
+  const sky = skyAt(today, now);
+  if (dataset.sky === sky) return;
+  dataset.sky = sky;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--sky-a').trim();
+}
+
+/* ---------- sheets ---------- */
+
+/** An open sheet makes the rest of the page deaf to taps, so the button that stops the adhan
+ *  goes into the sheet and comes back with it. */
+function openSheet(sheet) {
+  sheet.append($('now-playing'));
+  raise(sheet);
 }
 
 /* ---------- the adhan ---------- */
@@ -322,40 +422,46 @@ function deleteButton(voice) {
   return button;
 }
 
-/** One voice in the list for `slot`: Fajr, or the other prayers. */
-function voiceRow(voice, slot) {
-  const input = h('input', { type: 'radio', name: `voice-${slot}`, id: `${slot}-${voice.id}`, value: voice.id });
-  input.checked = voiceFor(slot === 'fajr' ? 'fajr' : 'dhuhr').id === voice.id;
-  input.addEventListener('change', () => {
-    settings.voice[slot] = voice.id;
-    persist();
-    prepareChosen();
-  });
-  const detail = voice.seconds ? `${voice.detail}${comma()}${format.length(voice.seconds)}` : voice.detail;
+function voiceRow(voice) {
+  const input = h('input', { type: 'radio', name: 'voice', id: `main-${voice.id}`, value: voice.id });
+  input.checked = voiceFor('dhuhr').id === voice.id;
+  input.addEventListener('change', () => chooseFor('main', voice.id));
+  const detail = [voice.detail, voice.seconds && format.length(voice.seconds)].filter(Boolean).join(comma());
   return h(
     'li',
     {},
-    h('label', { class: 'check' }, input, h('span', {}, h('span', { class: 'voice-name' }, voice.name), ' ', h('span', { class: 'voice-detail' }, detail))),
-    voice.own && slot === 'main' ? deleteButton(voice) : null,
     playButton(voice),
+    h('label', {}, h('span', { class: 'voice-name' }, voice.name), ' ', h('span', { class: 'voice-detail' }, detail), input),
+    voice.own ? deleteButton(voice) : null,
   );
+}
+
+function chooseFor(slot, id) {
+  settings.voice[slot] = id;
+  persist();
+  renderChosen();
+  prepareChosen();
+}
+
+function renderChosen() {
+  setText($('voice-now'), voiceFor('dhuhr').name);
+  $('fajr-play').replaceChildren(playButton(voiceFor('fajr')));
+  renderPlaying();
 }
 
 function renderVoices() {
   voices = [
-    ...BUILT_IN.map((v) => ({ ...v, name: t(`voice.${v.id}`), detail: t(`voice.${v.id}.detail`) })),
     ...recordings.map((v) => ({ ...v, name: v.name || t('import.untitled'), detail: t('voice.own') })),
+    ...BUILT_IN.map((v) => ({ ...v, name: t(`voice.${v.id}`), detail: v.fajr ? '' : t(`voice.${v.id}.detail`) })),
   ];
-  const either = (v) => v.own || v.id === 'tone';
-  const plain = (v) => !v.fajr && !either(v);
-  const fill = (id, slot, list) => $(id).replaceChildren(...list.map((v) => voiceRow(v, slot)));
-  const own = voices.filter((v) => v.own);
-  const rest = voices.filter((v) => !v.own);
-  fill('voices-fajr', 'fajr', [...own, ...rest.filter((v) => !plain(v))]);
-  fill('voices-plain', 'fajr', rest.filter(plain));
-  fill('voices-main', 'main', [...own, ...rest.filter((v) => !v.fajr)]);
-  if (plain(voiceFor('fajr'))) $('voices-more').open = true;
-  renderPlaying();
+  $('voices-main').replaceChildren(...voices.filter((v) => !v.fajr).map(voiceRow));
+  const fajr = settings.voice.fajr === SAME ? SAME : voiceFor('fajr').id;
+  $('voice-fajr').replaceChildren(
+    ...voices.filter((v) => v.fajr || v.own || v.id === fajr).map((v) => h('option', { value: v.id }, v.name)),
+    h('option', { value: SAME }, t('voice.same')),
+  );
+  $('voice-fajr').value = fajr;
+  renderChosen();
 }
 
 async function refreshVoices() {
@@ -386,7 +492,7 @@ let countryName;
 let cities = null;
 
 async function openPlaces() {
-  if (!$('places').open) $('places').showModal();
+  openSheet($('places'));
   if (cities) return;
   setText($('results-status'), t('cities.loading'));
   try {
@@ -438,7 +544,7 @@ function setPlace(next) {
   if (!next) return;
   settings.place = next;
   persist();
-  $('places').close();
+  lower($('places'));
   recompute();
   renderSettings();
   renderSound();
@@ -561,6 +667,7 @@ async function useLanguage(id) {
   renderSettings();
   renderVoices();
   renderSound();
+  renderCompass();
   renderCredits();
   renderCountries();
   renderResults();
@@ -580,7 +687,13 @@ async function changeLanguage() {
 $('arm').addEventListener('click', toggleSound);
 $('stop').addEventListener('click', () => player.stop());
 $('open-places').addEventListener('click', openPlaces);
-$('close-places').addEventListener('click', () => $('places').close());
+for (const sheet of document.querySelectorAll('.sheet')) {
+  prepareSheet(sheet);
+  sheet.addEventListener('close', () => document.body.append($('now-playing')));
+}
+for (const button of document.querySelectorAll('[data-sheet]')) {
+  button.addEventListener('click', () => openSheet($(button.dataset.sheet)));
+}
 $('locate').addEventListener('click', locate);
 $('country').addEventListener('change', renderResults);
 $('city').addEventListener('input', renderResults);
@@ -588,6 +701,11 @@ $('settings').addEventListener('change', readSettings);
 $('settings').addEventListener('submit', (e) => e.preventDefault());
 $('import').addEventListener('change', (e) => importRecording(e.target));
 $('calendar').addEventListener('click', downloadCalendar);
+$('compass-start').addEventListener('click', toggleCompass);
+$('compass').addEventListener('click', () => { if (!stopCompass && !$('compass-start').hidden) $('compass-start').click(); });
+leanable($('dial-space'));
+leanable($('compass-space'));
+$('voice-fajr').addEventListener('change', () => chooseFor('fajr', $('voice-fajr').value));
 $('days-more').addEventListener('click', () => {
   daysShown = daysShown === WEEK ? MONTH : WEEK;
   renderDays();
