@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types miqat">
+<title>ميقات: أوقات الأذان</title>
+<meta name="description" content="أوقات الصلاة والأذان بأصوات مؤذنين مختلفين، حسب مدينتك، بلا حساب وبلا تتبّع.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b4db5">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="ميقات">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="where">
+      <h1 id="place-name">مكة المكرمة</h1>
+      <p id="dates"></p>
+    </div>
+    <div class="dial-space">
+      <svg id="dial" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false"></svg>
+      <div class="next" id="next">
+        <p id="next-name"></p>
+        <p id="next-time"></p>
+        <p id="next-left" role="timer" aria-live="off"></p>
+      </div>
+    </div>
+    <div class="sound">
+      <p id="first-run" hidden>هذه أوقات مكة المكرمة. حدّد مدينتك لتظهر أوقاتها.</p>
+      <div class="actions">
+        <button type="button" class="button primary" id="arm">تشغيل الأذان</button>
+        <button type="button" class="button" id="open-places">تغيير المدينة</button>
+      </div>
+      <p id="sound-status" role="status"></p>
+    </div>
+  </div>
+</header>
+
+<div class="now-playing" id="now-playing" role="alert" hidden>
+  <p id="now-text"></p>
+  <button type="button" class="button" id="stop">إيقاف الصوت</button>
+</div>
+
+<main>
+  <noscript><p class="noscript">يحتاج هذا التطبيق إلى تفعيل JavaScript لحساب الأوقات على جهازك.</p></noscript>
+
+  <section class="times" aria-labelledby="times-title">
+    <h2 id="times-title">أوقات اليوم</h2>
+    <ol id="times"></ol>
+  </section>
+
+  <section class="voices" aria-labelledby="voices-title">
+    <div class="wrap">
+      <h2 id="voices-title">صوت المؤذن</h2>
+      <p class="lead">استمع واختر. لأذان الفجر صوت مستقل لأن فيه «الصلاة خير من النوم».</p>
+      <ul id="voices"></ul>
+      <div class="voice-tools">
+        <label class="field" id="volume-field" for="volume">مستوى الصوت
+          <input type="range" id="volume" min="0" max="100" step="5">
+        </label>
+        <div class="field">
+          <label class="button" for="import">إضافة تسجيل من جهازك</label>
+          <input type="file" id="import" class="visually-hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg">
+          <p class="hint" id="import-status" role="status">ملف MP3 أو M4A أو WAV أو OGG حتى خمسة عشر ميغابايت. يبقى على جهازك.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">الإعدادات</h2>
+    <form id="settings" autocomplete="off">
+      <fieldset>
+        <legend>صلاة الجمعة</legend>
+        <label class="check"><input type="radio" name="jumuah-mode" id="jumuah-dhuhr" value="dhuhr"> وقت الظهر</label>
+        <label class="check"><input type="radio" name="jumuah-mode" id="jumuah-fixed" value="fixed"> وقت ثابت حسب مسجدك</label>
+        <label class="field" for="jumuah-time">وقت أذان الجمعة
+          <input type="time" id="jumuah-time" required>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>طريقة الحساب</legend>
+        <label class="field" for="method">الجهة المعتمدة
+          <select id="method" aria-describedby="method-now"></select>
+        </label>
+        <p class="hint" id="method-now"></p>
+        <label class="field" for="madhab">وقت العصر
+          <select id="madhab">
+            <option value="auto">حسب البلد</option>
+            <option value="shafi">الجمهور: ظل الشيء مثله</option>
+            <option value="hanafi">الحنفي: ظل الشيء مثلاه</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset class="adjust">
+        <legend>تعديل الدقائق</legend>
+        <p class="hint">إذا اختلف وقت مسجدك، فأضف دقائق أو أنقصها.</p>
+        <div id="adjust"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>العرض</legend>
+        <label class="field" for="digits">شكل الأرقام
+          <select id="digits"><option value="arab">٠ ١ ٢ ٣</option><option value="latn">0 1 2 3</option></select>
+        </label>
+        <label class="field" for="hour12">نظام الساعة
+          <select id="hour12"><option value="12">صباحاً ومساءً</option><option value="24">أربع وعشرون ساعة</option></select>
+        </label>
+        <label class="check" id="awake-field"><input type="checkbox" id="awake"> إبقاء الشاشة مضاءة</label>
+      </fieldset>
+    </form>
+  </section>
+
+  <section class="closed" aria-labelledby="closed-title">
+    <div class="wrap">
+      <h2 id="closed-title">الأذان والصفحة مغلقة</h2>
+      <p>المتصفح لا يسمح لأي موقع بتشغيل الصوت بعد إغلاقه. أضف أوقات الثلاثين يوماً القادمة إلى تقويم جهازك، فينبّهك التقويم حتى لو كان المتصفح مغلقاً.</p>
+      <button type="button" class="button" id="calendar">تنزيل ملف التقويم</button>
+      <p class="hint" id="calendar-status" role="status">تقويم Apple يحفظ التنبيه عند كل أذان. تقويم Google يستعمل إعداد التنبيه الخاص به.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <h2>خصوصيتك</h2>
+  <p>كل الحسابات تجري على جهازك. لا حساب ولا إعلانات ولا تتبّع، وموقعك لا يُرسل إلى أي جهة.</p>
+  <p>الأوقات محسوبة فلكياً، وقد تختلف دقائق عن مسجدك، فاعتمد توقيته عند الاختلاف.</p>
+  <details>
+    <summary>المصادر والتراخيص</summary>
+    <ul id="credits">
+      <li>حساب المواقيت: مكتبة <span dir="ltr">Adhan JS</span>، رخصة <span dir="ltr">MIT</span></li>
+      <li>بيانات المدن: <span dir="ltr">GeoNames</span>، رخصة <span dir="ltr">CC BY 4.0</span></li>
+      <li>الخطوط: <span dir="ltr">Reem Kufi</span> و<span dir="ltr">IBM Plex Sans Arabic</span>، رخصة <span dir="ltr">OFL 1.1</span></li>
+    </ul>
+  </details>
+</footer>
+
+<dialog id="places" aria-labelledby="places-title">
+  <div class="dialog-head">
+    <h2 id="places-title">أين أنت؟</h2>
+    <button type="button" class="button" id="close-places">إغلاق</button>
+  </div>
+  <button type="button" class="button primary" id="locate">تحديد موقعي تلقائياً</button>
+  <p class="hint" id="locate-status" role="status"></p>
+  <label class="field" for="country">البلد
+    <select id="country"><option value="">كل البلدان</option></select>
+  </label>
+  <label class="field" for="city">المدينة
+    <input type="search" id="city" placeholder="دمشق أو Damascus" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search">
+  </label>
+  <ul id="results" aria-label="المدن"></ul>
+  <p class="hint" id="results-status" role="status"></p>
+</dialog>
+
+</body>
+</html>

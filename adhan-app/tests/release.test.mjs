@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { sniffAudio } from '../public/js/recordings.js';
+import { BUILT_IN, chooseVoice } from '../public/js/voices.js';
+import { publicFile } from './helpers.mjs';
+
+test('the record of file hashes in sw.js is current', () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../tools/stamp.mjs', import.meta.url)), '--check']);
+});
+
+test('the bundled calculation library is the published one, unchanged', () => {
+  // lib/bundles/adhan.esm.js of adhan 4.4.6 on npm, without its source map comment.
+  const hash = createHash('sha256').update(readFileSync(publicFile('vendor/adhan/adhan.js'))).digest('hex');
+  assert.equal(hash, '0e64cf0c9c1889c5bac0d2f6c77053cbe27dfb91bb69b9489f257ed79f95fadd');
+});
+
+test('every voice has its file, and one always answers', () => {
+  const ids = BUILT_IN.map((v) => v.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const voice of BUILT_IN) {
+    assert.match(voice.id, /^[a-z0-9-]{1,40}$/);
+    assert.ok(existsSync(publicFile(voice.file)), voice.file);
+    assert.ok(voice.id === 'tone' || voice.credit?.text, `${voice.id} needs a credit`);
+  }
+  for (const slot of ['main', 'fajr']) assert.ok(chooseVoice(BUILT_IN, { main: 'gone', fajr: '' }, slot));
+});
+
+test('audio is recognised by its bytes, not its name', () => {
+  const bytes = (...parts) => new Uint8Array(Buffer.concat(parts.map((p) => Buffer.from(p))));
+  const pad = new Uint8Array(12);
+  assert.equal(sniffAudio(bytes('ID3', pad)), 'audio/mpeg');
+  assert.equal(sniffAudio(bytes([0xff, 0xfb], pad)), 'audio/mpeg');
+  assert.equal(sniffAudio(bytes('OggS', pad)), 'audio/ogg');
+  assert.equal(sniffAudio(bytes('RIFF', [0, 0, 0, 0], 'WAVE')), 'audio/wav');
+  assert.equal(sniffAudio(bytes([0, 0, 0, 32], 'ftypM4A ', pad)), 'audio/mp4');
+  for (const bad of ['<html><script>', 'RIFF0000AVI ', 'MZ', '', '%PDF-1.7 xxxx']) assert.equal(sniffAudio(bytes(bad)), null, bad);
+});

@@ -1,0 +1,14 @@
+{
+  "name": "miqat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prayer times and adhan, in the browser, with no server",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "stamp": "node tools/stamp.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:browser": "node --test --test-concurrency=2 \"tests/e2e/*.test.mjs\""
+  }
+}
