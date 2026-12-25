@@ -2,22 +2,24 @@ import { calendarFile } from './calendar.js';
 import { createDial } from './dial.js';
 import { $, h, setText } from './dom.js';
 import { createFormat } from './format.js';
+import {
+  language, LANGUAGES, localeFor, pickLanguage, setLanguage, t,
+} from './i18n.js';
 import { METHODS, methodFor } from './methods.js';
 import { loadCities, placeFromCity, placeFromFix, searchCities } from './places.js';
 import { createPlayer } from './player.js';
 import { addRecording, listRecordings, removeRecording } from './recordings.js';
-import { ADJUSTABLE, ALERT_IDS, load, MAKKAH, MAX_ADJUST, save } from './storage.js';
+import {
+  ADJUSTABLE, ALERT_IDS, ALERTS, load, MAKKAH, MAX_ADJUST, save,
+} from './storage.js';
 import {
   dayIn, dayTimes, dueEvents, fridayFrom, isFriday, nextEvent, timeline,
 } from './times.js';
 import { BUILT_IN, chooseVoice } from './voices.js';
 
-const NAMES = {
-  fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', sunset: 'الغروب',
-  maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة',
-};
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha', 'jumuah'];
-const ALERT_LABELS = { adhan: 'أذان', notify: 'إشعار فقط', off: 'صامت' };
+const prayerName = (id) => t(`prayer.${id}`);
+const comma = () => (LANGUAGES[language()].dir === 'rtl' ? '، ' : ', ');
 
 // The two scripts the app starts by address. Nothing else can become a script address.
 const SCRIPTS = new Set(['js/ticker-worker.js', 'sw.js']);
@@ -32,7 +34,8 @@ const scriptUrl = (url) => (policy ? policy.createScriptURL(url) : url);
 const settings = load();
 const dial = createDial($('dial'));
 const player = createPlayer(renderPlaying);
-let voices = [...BUILT_IN];
+let recordings = [];
+let voices = [];
 let format;
 let today;
 let events = [];
@@ -42,20 +45,23 @@ let serviceWorker = null;
 let wakeLock = null;
 
 const place = () => settings.place ?? MAKKAH;
+const placeName = ({ name, latin } = place()) => (
+  (language() === 'ar' ? name : latin) || t('place.here'));
 const voiceFor = (prayer) => chooseVoice(voices, settings.voice, prayer === 'fajr' ? 'fajr' : 'main');
 
 function persist() {
-  if (!save(settings)) setText($('sound-status'), 'المتصفح لا يسمح بحفظ الإعدادات، وستعود كما كانت عند إغلاق الصفحة.');
+  if (!save(settings)) setText($('sound-status'), t('storage.blocked'));
 }
 
 /* ---------- times ---------- */
 
 function recompute(now = new Date()) {
-  format = createFormat({ ...settings, place: place() });
+  const lang = language();
+  format = createFormat({ ...settings, lang, locale: localeFor(lang, navigator.languages), place: place() });
   today = dayTimes(place(), settings, dayIn(now, place().tz));
   events = timeline(place(), settings, now);
-  dial.draw(today, NAMES);
-  setText($('place-name'), place().name);
+  dial.draw(today, prayerName);
+  setText($('place-name'), placeName());
   $('first-run').hidden = Boolean(settings.place);
   setText($('dates'), `${format.day(now)}\n${format.hijri(now)}`);
   renderTimes(now);
@@ -70,13 +76,13 @@ function renderTimes(now) {
   $('times').replaceChildren(...ROWS.map((id) => {
     const at = id === 'jumuah' ? jumuah.jumuah : today[id];
     let note = '';
-    if (id === 'jumuah') note = friday ? 'اليوم' : format.shortDay(at);
-    if (id === 'dhuhr' && friday) note = 'اليوم أذان الجمعة';
+    if (id === 'jumuah') note = friday ? t('times.today') : format.shortDay(at);
+    if (id === 'dhuhr' && friday) note = t('times.friday');
     const isNext = next?.id === id && next.at.getTime() === at.getTime();
     return h(
       'li',
       { class: isNext ? 'is-next' : null, 'aria-current': isNext ? 'true' : null },
-      h('h3', {}, NAMES[id]),
+      h('h3', {}, prayerName(id)),
       h('time', { datetime: at.toISOString() }, format.clock(at)),
       h('p', { class: 'note' }, note),
       ALERT_IDS.includes(id) ? alertSelect(id) : null,
@@ -87,8 +93,8 @@ function renderTimes(now) {
 function alertSelect(id) {
   const select = h(
     'select',
-    { id: `alert-${id}`, 'aria-label': `تنبيه ${NAMES[id]}` },
-    ...Object.entries(ALERT_LABELS).map(([value, label]) => h('option', { value }, label)),
+    { id: `alert-${id}`, 'aria-label': t('alert.label', { prayer: prayerName(id) }) },
+    ...ALERTS.map((value) => h('option', { value }, t(`alert.${value}`))),
   );
   select.value = settings.alerts[id];
   select.addEventListener('change', () => {
@@ -112,9 +118,9 @@ function tick() {
 
   const next = nextEvent(events, now);
   if (next) {
-    setText($('next-name'), NAMES[next.id]);
+    setText($('next-name'), prayerName(next.id));
     setText($('next-time'), format.clock(next.at));
-    setText($('next-left'), `بعد ${format.left(next.at - now)}`);
+    setText($('next-left'), t('left', { time: format.left(next.at - now) }));
   }
   const minute = Math.floor(now.getTime() / 60_000);
   if (minute !== lastMinute) {
@@ -127,7 +133,8 @@ function tick() {
       if (isNext) row.setAttribute('aria-current', 'true');
       else row.removeAttribute('aria-current');
     }
-    document.title = next ? `${NAMES[next.id]} ${format.clock(next.at)}، ميقات` : 'ميقات: أوقات الأذان';
+    document.title = next
+      ? t('title.next', { prayer: prayerName(next.id), time: format.clock(next.at) }) : t('title');
   }
 }
 
@@ -147,7 +154,7 @@ function claim(event) {
 async function callToPrayer(event) {
   const mode = settings.alerts[event.id];
   if (mode === 'off') return;
-  const title = `حان الآن أذان ${NAMES[event.id]}`;
+  const title = t('now', { prayer: prayerName(event.id) });
   showNow(title);
   notify(title, event);
   if (mode !== 'adhan' || !settings.sound || !player.unlocked || !(await claim(event))) return;
@@ -155,7 +162,7 @@ async function callToPrayer(event) {
   try {
     await player.play(voiceFor(event.id), options);
   } catch {
-    await player.play(BUILT_IN.find((v) => v.id === 'tone'), options).catch(renderSound);
+    await player.play(voices.find((v) => v.id === 'tone'), options).catch(renderSound);
   }
 }
 
@@ -174,8 +181,8 @@ function hideNow() {
 function notify(title, event) {
   if (globalThis.Notification?.permission !== 'granted') return;
   const options = {
-    body: `${format.clock(event.at)}، ${place().name}`,
-    tag: `miqat-${event.id}`, lang: 'ar', dir: 'rtl', icon: 'icons/icon-192.png',
+    body: `${format.clock(event.at)}${comma()}${placeName()}`,
+    tag: `miqat-${event.id}`, lang: language(), dir: LANGUAGES[language()].dir, icon: 'icons/icon-192.png',
   };
   try {
     if (serviceWorker) serviceWorker.showNotification(title, options).catch(() => {});
@@ -194,12 +201,12 @@ function renderSound() {
   const working = on && player.unlocked;
   $('open-places').classList.toggle('primary', !settings.place);
   $('arm').hidden = !settings.place;
-  setText($('open-places'), settings.place ? 'تغيير المدينة' : 'تحديد مدينتي');
-  setText($('arm'), working ? 'إيقاف الأذان' : on ? 'متابعة الأذان' : 'تشغيل الأذان');
+  setText($('open-places'), t(settings.place ? 'city.change' : 'city.choose'));
+  setText($('arm'), t(working ? 'sound.stop' : on ? 'sound.resume' : 'sound.start'));
   $('arm').classList.toggle('primary', !working);
-  let status = settings.place ? 'اضغط مرة واحدة ليسمح المتصفح بالصوت.' : '';
-  if (working) status = 'الأذان يعمل. أبقِ هذه الصفحة مفتوحة.';
-  else if (on) status = 'المتصفح ينتظر ضغطة منك ليعود الصوت.';
+  let status = settings.place ? t('sound.tap') : '';
+  if (working) status = t('sound.on');
+  else if (on) status = t('sound.waiting');
   setText($('sound-status'), status);
 }
 
@@ -212,7 +219,7 @@ async function toggleSound() {
     askToNotify();
     settings.sound = await allowed;
     if (!settings.sound) {
-      setText($('sound-status'), 'منع المتصفح الصوت. اسمح بالصوت لهذا الموقع من إعدادات المتصفح ثم أعد المحاولة.');
+      setText($('sound-status'), t('sound.blocked'));
       return;
     }
   }
@@ -227,7 +234,7 @@ function renderPlaying() {
   $('stop').hidden = !player.playing;
   for (const button of document.querySelectorAll('#voices [data-play]')) {
     const active = button.dataset.play === player.playing;
-    setText(button, active ? 'إيقاف' : 'استماع');
+    setText(button, t(active ? 'voice.stop' : 'voice.listen'));
     button.setAttribute('aria-pressed', String(active));
   }
 }
@@ -237,6 +244,10 @@ function prepareChosen() {
 }
 
 function renderVoices() {
+  voices = [
+    ...BUILT_IN.map((v) => ({ ...v, name: t(`voice.${v.id}`), detail: t(`voice.${v.id}.detail`) })),
+    ...recordings.map((v) => ({ ...v, name: v.name || t('import.untitled'), detail: t('voice.own') })),
+  ];
   const chosen = { main: voiceFor('dhuhr').id, fajr: voiceFor('fajr').id };
   const pick = (voice, slot, label) => {
     const input = h('input', { type: 'radio', name: `voice-${slot}`, id: `${slot}-${voice.id}`, value: voice.id });
@@ -249,22 +260,22 @@ function renderVoices() {
     return h('label', { class: 'check' }, input, ` ${label}`);
   };
   $('voices').replaceChildren(...voices.map((voice) => {
-    const listen = h('button', { type: 'button', class: 'button', 'data-play': voice.id, 'aria-pressed': 'false', 'aria-label': `استماع: ${voice.name}` }, 'استماع');
+    const listen = h('button', { type: 'button', class: 'button', 'data-play': voice.id, 'aria-pressed': 'false', 'aria-label': t('voice.listen.name', { name: voice.name }) }, t('voice.listen'));
     listen.addEventListener('click', () => {
       if (player.playing === voice.id) player.stop();
       else {
         player.play(voice, { volume: settings.volume, title: voice.name })
-          .catch(() => setText($('import-status'), `تعذّر تشغيل «${voice.name}». تحقّق من اتصالك ثم أعد المحاولة.`));
+          .catch(() => setText($('import-status'), t('voice.failed', { name: voice.name })));
       }
     });
     let remove = null;
     if (voice.own) {
-      remove = h('button', { type: 'button', class: 'button', 'aria-label': `حذف ${voice.name}` }, 'حذف');
+      remove = h('button', { type: 'button', class: 'button', 'aria-label': t('voice.delete.name', { name: voice.name }) }, t('voice.delete'));
       remove.addEventListener('click', async () => {
         if (player.playing === voice.id) player.stop();
         await removeRecording(voice.id).catch(() => {});
         player.forget(voice.id);
-        setText($('import-status'), `حُذف «${voice.name}».`);
+        setText($('import-status'), t('voice.deleted', { name: voice.name }));
         await refreshVoices();
       });
     }
@@ -275,9 +286,9 @@ function renderVoices() {
       h('div', { class: 'voice-actions' }, listen, remove),
       h(
         'div',
-        { class: 'voice-pick', role: 'group', 'aria-label': `استعمال ${voice.name}` },
-        voice.fajr ? null : pick(voice, 'main', 'لبقية الصلوات'),
-        pick(voice, 'fajr', 'للفجر'),
+        { class: 'voice-pick', role: 'group', 'aria-label': t('voice.use', { name: voice.name }) },
+        voice.fajr ? null : pick(voice, 'main', t('voice.main')),
+        pick(voice, 'fajr', t('voice.fajr')),
       ),
     );
   }));
@@ -285,8 +296,7 @@ function renderVoices() {
 }
 
 async function refreshVoices() {
-  const own = await listRecordings().catch(() => []);
-  voices = [...BUILT_IN, ...own];
+  recordings = await listRecordings().catch(() => []);
   renderVoices();
   prepareChosen();
 }
@@ -295,40 +305,47 @@ async function importRecording(input) {
   const [file] = input.files;
   input.value = '';
   if (!file) return;
-  setText($('import-status'), 'جارٍ فحص الملف…');
+  setText($('import-status'), t('import.checking'));
   try {
     const id = await addRecording(file);
     settings.voice.main = id;
     persist();
     await refreshVoices();
-    setText($('import-status'), `أُضيف «${voices.find((v) => v.id === id).name}» واختير لبقية الصلوات.`);
+    setText($('import-status'), t('voice.added', { name: voices.find((v) => v.id === id).name }));
   } catch (error) {
-    setText($('import-status'), error.message);
+    setText($('import-status'), t(error.message));
   }
 }
 
 /* ---------- places ---------- */
 
-const countryName = new Intl.DisplayNames(['ar'], { type: 'region' });
+let countryName;
 let cities = null;
 
 async function openPlaces() {
   if (!$('places').open) $('places').showModal();
   if (cities) return;
-  setText($('results-status'), 'جارٍ تحميل قائمة المدن…');
+  setText($('results-status'), t('cities.loading'));
   try {
     cities = await loadCities();
   } catch {
-    setText($('results-status'), 'تعذّر تحميل قائمة المدن. تحقّق من اتصالك، ثم أغلق هذه النافذة وافتحها من جديد.');
+    setText($('results-status'), t('cities.failed'));
     return;
   }
-  if ($('country').options.length === 1) {
-    const codes = [...new Set(cities.map((c) => c.country))]
-      .map((code) => [code, countryName.of(code)])
-      .sort((a, b) => a[1].localeCompare(b[1], 'ar'));
-    $('country').append(...codes.map(([value, label]) => h('option', { value }, label)));
-  }
+  renderCountries();
   renderResults();
+}
+
+function renderCountries() {
+  countryName = new Intl.DisplayNames([language()], { type: 'region' });
+  if (!cities) return;
+  const chosen = $('country').value;
+  const codes = [...new Set(cities.map((c) => c.country))]
+    .map((code) => [code, countryName.of(code)])
+    .sort((a, b) => a[1].localeCompare(b[1], language()));
+  $('country').replaceChildren(...[['', t('country.all')], ...codes]
+    .map(([value, label]) => h('option', { value }, label)));
+  $('country').value = chosen;
 }
 
 function renderResults() {
@@ -337,18 +354,20 @@ function renderResults() {
   const text = $('city').value;
   const found = searchCities(cities, text, { country });
   $('results').replaceChildren(...found.map((city) => {
+    const country = countryName.of(city.country);
+    const both = language() === 'ar' && city.name !== city.english;
     const button = h(
       'button',
       { type: 'button' },
-      h('span', { class: 'city' }, city.name),
-      h('span', { class: 'region' }, city.name === city.english ? countryName.of(city.country) : `${countryName.of(city.country)}، ${city.english}`),
+      h('span', { class: 'city' }, placeName({ name: city.name, latin: city.english })),
+      h('span', { class: 'region' }, both ? `${country}، ${city.english}` : country),
     );
     button.addEventListener('click', () => setPlace(placeFromCity(city)));
     return h('li', {}, button);
   }));
   let status = '';
-  if (!text.trim() && !country) status = 'اكتب اسم المدينة بالعربية أو بالأحرف اللاتينية، أو اختر البلد.';
-  else if (!found.length) status = 'لا توجد مدينة بهذا الاسم. جرّب كتابة أخرى أو اختر أقرب مدينة كبيرة.';
+  if (!text.trim() && !country) status = t('cities.start');
+  else if (!found.length) status = t('cities.none');
   setText($('results-status'), status);
 }
 
@@ -365,10 +384,10 @@ function setPlace(next) {
 function locate() {
   const status = $('locate-status');
   if (!navigator.geolocation) {
-    setText(status, 'هذا المتصفح لا يحدّد الموقع. اختر مدينتك من القائمة.');
+    setText(status, t('locate.none'));
     return;
   }
-  setText(status, 'جارٍ تحديد موقعك…');
+  setText(status, t('locate.busy'));
   navigator.geolocation.getCurrentPosition(async ({ coords }) => {
     try {
       const fix = { lat: coords.latitude, lon: coords.longitude };
@@ -376,12 +395,10 @@ function locate() {
       setPlace(placeFromFix(await loadCities(), fix, zone));
       setText(status, '');
     } catch {
-      setText(status, 'عُرف موقعك، لكن تعذّر تحميل قائمة المدن. تحقّق من اتصالك ثم أعد المحاولة.');
+      setText(status, t('locate.nodata'));
     }
   }, (error) => {
-    setText(status, error.code === error.PERMISSION_DENIED
-      ? 'لم يُسمح بتحديد الموقع. اختر مدينتك من القائمة، أو اسمح بالموقع من إعدادات المتصفح.'
-      : 'تعذّر تحديد الموقع. اختر مدينتك من القائمة.');
+    setText(status, t(error.code === error.PERMISSION_DENIED ? 'locate.denied' : 'locate.failed'));
   }, { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 });
 }
 
@@ -389,14 +406,15 @@ function locate() {
 
 function renderSettings() {
   $('method').replaceChildren(
-    h('option', { value: 'auto' }, 'حسب البلد'),
-    ...Object.entries(METHODS).map(([id, { label }]) => h('option', { value: id }, label)),
+    h('option', { value: 'auto' }, t('method.auto')),
+    ...Object.keys(METHODS).map((id) => h('option', { value: id }, t(`m.${id}`))),
   );
   $('method').value = settings.method;
   renderMethod();
   $('madhab').value = settings.madhab;
   $('digits').value = settings.digits;
-  $('hour12').value = settings.hour12 ? '12' : '24';
+  $('digits-field').hidden = language() !== 'ar'; // the other languages here use 0 1 2 3
+  $('hour12').value = format.hour12 ? '12' : '24';
   $('awake').checked = settings.keepAwake;
   $('volume').value = Math.round(settings.volume * 100);
   $(`jumuah-${settings.jumuah.mode}`).checked = true;
@@ -405,8 +423,8 @@ function renderSettings() {
 
   $('adjust').replaceChildren(...ADJUSTABLE.map((id) => {
     const output = h('output', { id: `adjust-${id}`, dir: 'ltr' }, format.signed(settings.adjust[id]));
-    const step = (by, label) => {
-      const button = h('button', { type: 'button', class: 'button', 'aria-label': `${label} ${NAMES[id]} دقيقة` }, by > 0 ? '+' : '−');
+    const step = (by, key) => {
+      const button = h('button', { type: 'button', class: 'button', 'aria-label': t(key, { prayer: prayerName(id) }) }, by > 0 ? '+' : '−');
       button.addEventListener('click', () => {
         const value = Math.max(-MAX_ADJUST, Math.min(MAX_ADJUST, settings.adjust[id] + by));
         settings.adjust[id] = value;
@@ -416,13 +434,13 @@ function renderSettings() {
       });
       return button;
     };
-    return h('div', { class: 'stepper', role: 'group', 'aria-label': NAMES[id] }, h('span', {}, NAMES[id]), step(-1, 'إنقاص'), output, step(1, 'زيادة'));
+    return h('div', { class: 'stepper', role: 'group', 'aria-label': prayerName(id) }, h('span', {}, prayerName(id)), step(-1, 'adjust.less'), output, step(1, 'adjust.more'));
   }));
 }
 
 function renderMethod() {
   setText($('method-now'), settings.method === 'auto'
-    ? `المستعملة الآن: ${METHODS[methodFor(place().country)].label}` : '');
+    ? t('method.now', { method: t(`m.${methodFor(place().country)}`) }) : '');
 }
 
 function readSettings(event) {
@@ -430,7 +448,7 @@ function readSettings(event) {
   settings.method = $('method').value;
   settings.madhab = $('madhab').value;
   settings.digits = $('digits').value;
-  settings.hour12 = $('hour12').value === '12';
+  if (event.target.id === 'hour12') settings.hour12 = event.target.value === '12';
   settings.keepAwake = $('awake').checked;
   settings.jumuah = { mode: $('jumuah-fixed').checked ? 'fixed' : 'dhuhr', time: $('jumuah-time').value.slice(0, 5) || '13:00' };
   persist();
@@ -453,19 +471,46 @@ async function keepAwake() {
 }
 
 function downloadCalendar() {
-  const text = calendarFile(place(), settings, NAMES, new Date());
+  const text = calendarFile(place(), settings, {
+    title: (id) => t('calendar.event', { prayer: prayerName(id) }), location: placeName(),
+  }, new Date());
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
   h('a', { href: url, download: 'miqat.ics' }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  setText($('calendar-status'), 'نُزّل الملف. افتحه ليضيف الأوقات إلى تقويمك، وأعد التنزيل بعد ثلاثين يوماً.');
+  setText($('calendar-status'), t('closed.done'));
 }
 
 /* ---------- start ---------- */
 
 function renderCredits() {
-  for (const { name, credit } of BUILT_IN) {
+  for (const old of document.querySelectorAll('#credits .voice')) old.remove();
+  for (const { id, credit } of BUILT_IN) {
     if (!credit) continue;
-    $('credits').append(h('li', {}, `${name}: `, h('a', { href: credit.url, rel: 'noopener noreferrer', dir: 'ltr' }, credit.text)));
+    $('credits').append(h('li', { class: 'voice' }, `${t(`voice.${id}`)}: `, h('a', { href: credit.url, rel: 'noopener noreferrer', dir: 'ltr' }, credit.text)));
+  }
+}
+
+/** Switch the whole page to a language. Rejects, leaving the page as it was, if it cannot load. */
+async function useLanguage(id) {
+  await setLanguage(id);
+  $('lang').value = id;
+  recompute();
+  renderSettings();
+  renderVoices();
+  renderSound();
+  renderCredits();
+  renderCountries();
+  renderResults();
+}
+
+async function changeLanguage() {
+  const id = $('lang').value;
+  try {
+    await useLanguage(id);
+    settings.lang = id;
+    persist();
+  } catch {
+    $('lang').value = language();
   }
 }
 
@@ -499,11 +544,17 @@ document.addEventListener('pointerup', async ({ target }) => {
 $('volume-field').hidden = !player.canSetVolume;
 $('awake-field').hidden = !('wakeLock' in navigator);
 
-recompute();
-renderSettings();
-renderVoices();
-renderSound();
-renderCredits();
+$('lang').append(...Object.entries(LANGUAGES).map(([value, { name }]) => h('option', { value, lang: value }, name)));
+$('lang').addEventListener('change', changeLanguage);
+for (let wait = 500; ; wait = Math.min(wait * 2, 30_000)) {
+  try {
+    await useLanguage(pickLanguage(settings.lang, navigator.languages));
+    break;
+  } catch { // the connection dropped while the page was loading
+    await new Promise((resolve) => { setTimeout(resolve, wait); });
+  }
+}
+document.documentElement.classList.add('ready');
 refreshVoices();
 keepAwake();
 if (settings.sound) player.unlock().then(renderSound); // installed apps are often allowed already

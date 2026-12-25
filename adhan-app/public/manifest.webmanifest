@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "ميقات: أوقات الأذان",
-  "short_name": "ميقات",
-  "description": "أوقات الصلاة والأذان حسب مدينتك، بلا حساب وبلا تتبّع.",
+  "name": "ميقات Miqat",
+  "short_name": "ميقات Miqat",
+  "description": "أوقات الصلاة والأذان حسب مدينتك، بلا حساب وبلا تتبّع. Prayer times and adhan for your city.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",

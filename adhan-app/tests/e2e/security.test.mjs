@@ -8,7 +8,9 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { start } from '../../server.mjs';
 import { publicFile } from '../helpers.mjs';
-import { browser, DAMASCUS, open, server, stored, URL_ } from './browser.mjs';
+import {
+  DAMASCUS, newContext, open, server, stored, URL_,
+} from './browser.mjs';
 
 const PAYLOAD = '<img src=x onerror="window.pwned=1"><svg onload="window.pwned=1"><script>window.pwned=1</script>';
 const clean = async (page) => {
@@ -46,7 +48,7 @@ test('the page keeps the same policy on a host that cannot send headers', () => 
 });
 
 test('nothing is ever requested from another site', async () => {
-  const context = await browser.newContext({ geolocation: { latitude: 33.5138, longitude: 36.2765 }, permissions: ['geolocation'] });
+  const context = await newContext({ geolocation: { latitude: 33.5138, longitude: 36.2765 }, permissions: ['geolocation'] });
   const requests = [];
   context.on('request', (r) => requests.push(r.url()));
   const page = await open({ context });
@@ -82,7 +84,7 @@ test('markup in saved settings, the search box or a file name stays plain text',
 
 test('corrupt or hostile storage never breaks the page', async () => {
   for (const raw of ['{', 'null', '[]', '{"place":{"lat":1e999}}', '{"__proto__":{"method":"x"},"method":"constructor"}', '"'.padEnd(200_000, 'x')]) {
-    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const context = await newContext({ serviceWorkers: 'block' });
     await context.addInitScript((value) => localStorage.setItem('miqat.settings', value), raw);
     const page = await open({ context });
     assert.equal(await page.textContent('#place-name'), 'مكة المكرمة', raw.slice(0, 40));
@@ -127,7 +129,7 @@ test('even code that gets into the page cannot load scripts, write markup or sen
 test('another site cannot put the app in a frame', async () => {
   const evil = createServer((_, response) => response.setHeader('Content-Type', 'text/html').end(`<iframe src="${URL_}"></iframe>`));
   await new Promise((resolve) => { evil.listen(0, '127.0.0.1', resolve); });
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const context = await newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${evil.address().port}/`);
   await page.waitForTimeout(500);
@@ -143,7 +145,7 @@ test('a file changed after release is refused, not kept for offline use', async 
   cpSync(fileURLToPath(publicFile('.')), root, { recursive: true });
   appendFileSync(join(root, 'js/format.js'), '\n// changed by someone else\n');
   const tampered = await start(0, root);
-  const context = await browser.newContext();
+  const context = await newContext();
   const page = await open({ context, url: `http://localhost:${tampered.address().port}/` });
   const outcome = await page.evaluate(() => new Promise((resolve) => {
     navigator.serviceWorker.register(trustedTypes ? undefined : 'sw.js').catch(() => {});
@@ -183,7 +185,7 @@ test('settings keep nothing beyond the chosen place and preferences', async () =
   const page = await open({ settings: { place: DAMASCUS } });
   await page.selectOption('#madhab', 'hanafi');
   const keys = Object.keys(await stored(page)).sort();
-  assert.deepEqual(keys, ['adjust', 'alerts', 'digits', 'hour12', 'jumuah', 'keepAwake', 'madhab', 'method', 'place', 'sound', 'voice', 'volume']);
+  assert.deepEqual(keys, ['adjust', 'alerts', 'digits', 'hour12', 'jumuah', 'keepAwake', 'lang', 'madhab', 'method', 'place', 'sound', 'voice', 'volume']);
   assert.equal(await page.evaluate(() => localStorage.length), 1);
   await page.context().close();
 });

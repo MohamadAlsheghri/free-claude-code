@@ -67,7 +67,7 @@ export function isRamadan({ year, month, day }) {
 function parameters(place, settings, ymd, coordinates) {
   const method = settings.method === 'auto' ? methodFor(place.country) : settings.method;
   const madhab = settings.madhab === 'auto' ? madhabFor(place.country) : settings.madhab;
-  const params = METHODS[method].build();
+  const params = METHODS[method]();
   params.madhab = madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
   params.highLatitudeRule = HighLatitudeRule.recommended(coordinates);
   params.polarCircleResolution = PolarCircleResolution.AqrabYaum;

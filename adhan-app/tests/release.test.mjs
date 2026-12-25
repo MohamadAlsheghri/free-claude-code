@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { sniffAudio } from '../public/js/recordings.js';
@@ -23,10 +23,13 @@ test('every voice has its file, and one always answers', () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const voice of BUILT_IN) {
     assert.match(voice.id, /^[a-z0-9-]{1,40}$/);
-    assert.ok(existsSync(publicFile(voice.file)), voice.file);
+    assert.equal(sniffAudio(readFileSync(publicFile(voice.file))), 'audio/mpeg', voice.file);
     assert.ok(voice.id === 'tone' || voice.credit?.text, `${voice.id} needs a credit`);
   }
-  for (const slot of ['main', 'fajr']) assert.ok(chooseVoice(BUILT_IN, { main: 'gone', fajr: '' }, slot));
+  const pick = (slot, chosen = { main: 'gone', fajr: '' }) => chooseVoice(BUILT_IN, chosen, slot);
+  assert.ok(pick('fajr').fajr, 'Fajr gets a Fajr adhan');
+  assert.ok(!pick('main').fajr && pick('main').id !== 'tone', 'the other prayers get the usual adhan');
+  assert.equal(pick('main', { main: 'doha' }).id, 'doha');
 });
 
 test('audio is recognised by its bytes, not its name', () => {

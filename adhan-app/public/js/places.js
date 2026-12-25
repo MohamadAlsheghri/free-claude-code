@@ -2,7 +2,8 @@
 import { cleanPlace } from './storage.js';
 
 const FOLDS = [
-  [/[\u064B-\u0652\u0640]/g, ''], [/[أإآٱ]/g, 'ا'], [/[ىیې]/g, 'ي'], [/[کګ]/g, 'ك'],
+  [/[\u064B-\u0652\u0640]/g, ''], [/[أإآٱ]/g, 'ا'], [/[ىیېے]/g, 'ي'], [/[کګگ]/g, 'ك'],
+  [/پ/g, 'ب'], [/چ/g, 'ج'], [/ٹ/g, 'ت'], [/ڈ/g, 'د'], [/ڑ/g, 'ر'], [/ں/g, 'ن'],
   [/[ةہھە]/g, 'ه'], [/ؤ/g, 'و'], [/ئ/g, 'ي'], [/ß/g, 'ss'], [/ı/g, 'i'], [/ø/g, 'o'], [/ł/g, 'l'],
 ];
 
@@ -72,14 +73,15 @@ export function placeFromFix(cities, { lat, lon }, deviceZone) {
   if (!nearest) return null;
   const near = km <= 100;
   return cleanPlace({
-    name: near ? nearest.name : 'موقعي الحالي',
+    name: near ? nearest.name : '',
+    latin: near ? nearest.english : '',
     country: km <= 300 ? nearest.country : '',
     ...fix,
     tz: near ? nearest.tz : deviceZone,
   });
 }
 
-export const placeFromCity = ({ name, country, lat, lon, tz }) => cleanPlace({ name, country, lat, lon, tz });
+export const placeFromCity = ({ english, ...city }) => cleanPlace({ ...city, latin: english });
 
 let loading = null;
 export function loadCities() {

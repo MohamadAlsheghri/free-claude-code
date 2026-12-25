@@ -1,4 +1,5 @@
 // Settings live in this browser only. Whatever is read back is treated as untrusted input.
+import { LANGUAGES } from './i18n.js';
 import { METHODS } from './methods.js';
 
 const KEY = 'miqat.settings';
@@ -8,11 +9,12 @@ export const ADJUSTABLE = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']
 export const MAX_ADJUST = 30;
 
 export const MAKKAH = Object.freeze({
-  name: 'مكة المكرمة', country: 'SA', lat: 21.427, lon: 39.826, tz: 'Asia/Riyadh',
+  name: 'مكة المكرمة', latin: 'Makkah', country: 'SA', lat: 21.427, lon: 39.826, tz: 'Asia/Riyadh',
 });
 
 export function defaults() {
   return {
+    lang: '', // empty: follow the device
     place: null,
     method: 'auto',
     madhab: 'auto',
@@ -22,7 +24,7 @@ export function defaults() {
     voice: { main: '', fajr: '' },
     sound: false,
     volume: 0.9,
-    hour12: true,
+    hour12: null, // null: as the language does
     digits: 'arab',
     keepAwake: false,
   };
@@ -47,19 +49,21 @@ export function isTimeZone(tz) {
   }
 }
 
+/** A place without a name is where the person stands, far from any city we know. */
 export function cleanPlace(raw) {
-  if (!isObject(raw)) return null;
+  if (!isObject(raw) || typeof raw.name !== 'string') return null;
   const { lat, lon, tz } = raw;
   const name = cleanText(raw.name);
-  if (!name || !inRange(lat, -90, 90) || !inRange(lon, -180, 180) || !isTimeZone(tz)) return null;
+  if (!inRange(lat, -90, 90) || !inRange(lon, -180, 180) || !isTimeZone(tz)) return null;
   const country = /^[A-Z]{2}$/.test(raw.country) ? raw.country : '';
-  return { name, country, lat, lon, tz };
+  return { name, latin: cleanText(raw.latin) || name, country, lat, lon, tz };
 }
 
 /** Rebuild settings field by field: unknown keys are dropped, bad values fall back. */
 export function sanitize(raw) {
   const out = defaults();
   if (!isObject(raw)) return out;
+  out.lang = Object.hasOwn(LANGUAGES, raw.lang) ? raw.lang : '';
   out.place = cleanPlace(raw.place);
   out.method = Object.hasOwn(METHODS, raw.method) ? raw.method : 'auto';
   out.madhab = oneOf(raw.madhab, ['auto', 'shafi', 'hanafi'], 'auto');
@@ -83,24 +87,25 @@ export function sanitize(raw) {
   }
   out.sound = raw.sound === true;
   if (inRange(raw.volume, 0, 1)) out.volume = raw.volume;
-  out.hour12 = raw.hour12 !== false;
+  if (typeof raw.hour12 === 'boolean') out.hour12 = raw.hour12;
   out.digits = oneOf(raw.digits, ['arab', 'latn'], 'arab');
   out.keepAwake = raw.keepAwake === true;
   return out;
 }
 
-export function load(store = globalThis.localStorage) {
+// With cookies blocked, merely touching localStorage throws, so that happens inside the try.
+export function load(store) {
   try {
-    return sanitize(JSON.parse(store.getItem(KEY)));
+    return sanitize(JSON.parse((store ?? globalThis.localStorage).getItem(KEY)));
   } catch {
     return defaults();
   }
 }
 
 /** False when the browser refuses to store (private mode, full disk). */
-export function save(settings, store = globalThis.localStorage) {
+export function save(settings, store) {
   try {
-    store.setItem(KEY, JSON.stringify(sanitize(settings)));
+    (store ?? globalThis.localStorage).setItem(KEY, JSON.stringify(sanitize(settings)));
     return true;
   } catch {
     return false;

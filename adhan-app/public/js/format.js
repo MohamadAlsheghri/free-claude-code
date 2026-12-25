@@ -1,33 +1,39 @@
 // Dates, times and numbers as the person reads them.
 const ARAB = new Set('SY SA JO EG PS LB IQ MA DZ TN LY SD YE OM AE QA KW BH MR'.split(' '));
 
-export function createFormat({ place, digits, hour12 }) {
+/** `hour12` and `digits` are the person's choices; without one the language decides. */
+export function createFormat({ lang, locale = lang, place, digits, hour12 }) {
+  const arabic = lang === 'ar';
   // Month names differ by country: كانون الأول in Syria, ديسمبر in Egypt, دجنبر in Morocco.
-  const base = ARAB.has(place.country) ? `ar-${place.country}` : 'ar';
-  const locale = `${base}-u-nu-${digits}`;
+  const base = arabic && ARAB.has(place.country) ? `ar-${place.country}` : locale;
+  const nu = arabic ? digits : 'latn';
   const zone = { timeZone: place.tz };
-  const clock = new Intl.DateTimeFormat(locale, {
-    ...zone, hour: 'numeric', minute: '2-digit', hourCycle: hour12 ? 'h12' : 'h23',
+  const twelve = hour12 ?? new Intl.DateTimeFormat(base, { hour: 'numeric' }).resolvedOptions().hour12;
+  const clock = new Intl.DateTimeFormat(`${base}-u-nu-${nu}`, {
+    ...zone, hour: 'numeric', minute: '2-digit', hourCycle: twelve ? 'h12' : 'h23',
   });
-  const day = new Intl.DateTimeFormat(`${base}-u-ca-gregory-nu-${digits}`, {
+  const day = new Intl.DateTimeFormat(`${base}-u-ca-gregory-nu-${nu}`, {
     ...zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
-  const short = new Intl.DateTimeFormat(`${base}-u-ca-gregory-nu-${digits}`, {
+  const short = new Intl.DateTimeFormat(`${base}-u-ca-gregory-nu-${nu}`, {
     ...zone, day: 'numeric', month: 'long',
   });
-  const hijri = new Intl.DateTimeFormat(`${base}-u-ca-islamic-umalqura-nu-${digits}`, {
+  const hijri = new Intl.DateTimeFormat(`${base}-u-ca-islamic-umalqura-nu-${nu}`, {
     ...zone, day: 'numeric', month: 'long', year: 'numeric',
   });
-  const plain = new Intl.NumberFormat(locale, { useGrouping: false });
-  const two = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
-  const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
+  const plain = new Intl.NumberFormat(`${base}-u-nu-${nu}`, { useGrouping: false });
+  const two = new Intl.NumberFormat(`${base}-u-nu-${nu}`, { minimumIntegerDigits: 2 });
+  const signed = new Intl.NumberFormat(`${base}-u-nu-${nu}`, { signDisplay: 'exceptZero' });
+
+  // Urdu writes 5:34 PM left to right inside its right-to-left text.
+  const isolate = lang === 'ur' ? (text) => `\u2066${text}\u2069` : (text) => text;
 
   return {
-    clock: (date) => clock.format(date),
+    hour12: twelve,
+    clock: (date) => isolate(clock.format(date)),
     day: (date) => day.format(date),
     shortDay: (date) => short.format(date),
     hijri: (date) => hijri.format(date),
-    number: (n) => plain.format(n),
     signed: (n) => signed.format(n),
     left(ms) {
       const seconds = Math.max(0, Math.ceil(ms / 1000));

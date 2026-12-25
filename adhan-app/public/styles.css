@@ -5,6 +5,9 @@
 @font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0-24F,U+2000-206F,U+2212}
 @font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0-24F,U+2000-206F,U+2212}
+@font-face{font-family:"Reem Kufi";src:url(fonts/reem-kufi-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F}
+@font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F}
+@font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F}
 
 :root{
   color-scheme:light;
@@ -23,10 +26,14 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Wait for the person's language instead of flashing Arabic. If a script fails, show the page anyway. */
+@media (scripting:enabled){html:not(.ready){background:var(--cobalt)}html:not(.ready) body{visibility:hidden;animation:show 0s 3s forwards}}
+@keyframes show{to{visibility:visible}}
 body{margin:0;background:var(--page);color:var(--ink);font:17px/1.65 var(--body);overflow-x:clip}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}
 ul,ol{list-style:none}
 h1,h2,h3,legend{font-family:var(--display);font-weight:600;line-height:1.25;text-wrap:balance}
+:is(h1,h2,h3,legend,#now-text):not(:lang(ar),:lang(ur)){word-spacing:.12em} /* Reem Kufi's Latin space is narrow */
 h2{font-size:clamp(28px,3.4vw,36px)}
 h3{font-size:21px}
 a{color:inherit}
@@ -48,13 +55,16 @@ input:disabled{opacity:.5}
 .hero{position:relative;isolation:isolate;overflow:clip;background:var(--cobalt);color:#fff}
 .hero-inner{max-width:1240px;margin:auto;padding:max(28px,env(safe-area-inset-top)) var(--gutter) 36px;display:grid;gap:12px 40px;justify-items:center;text-align:center}
 .hero :focus-visible,.voices :focus-visible,.now-playing :focus-visible{outline-color:#fff}
+.language{position:relative;z-index:1;display:flex;align-items:center;gap:8px;justify-self:end}
+.language svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.language select{width:auto;border-color:rgb(255 255 255/.55);background:var(--cobalt);color:#fff}
 .where,.sound{position:relative;z-index:1;display:grid;gap:10px;justify-items:inherit}
 h1{font-size:clamp(38px,6vw,64px);line-height:1.1}
 #dates{white-space:pre-line;font-size:17px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 #first-run{max-width:34ch}
 #sound-status{max-width:34ch;font-size:15px}
-.dial-space{position:relative;width:min(100%,480px);aspect-ratio:1;display:grid;place-items:center}
+.dial-space{position:relative;width:min(88%,480px);aspect-ratio:1;display:grid;place-items:center}
 #dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
 .below{fill:var(--deep)}
 .horizon{stroke:#fff;stroke-width:1.5}
@@ -64,8 +74,8 @@ h1{font-size:clamp(38px,6vw,64px);line-height:1.1}
 .labels text{fill:#fff;font:500 18px var(--display);direction:ltr}
 .sun-body{fill:#fff;stroke:var(--cobalt);stroke-width:3}
 .sun-core{fill:var(--red)}
-.next{width:50%;text-align:center;display:grid;gap:2px}
-#next-name{font:600 clamp(36px,10.5vw,54px)/1.15 var(--display)}
+.next{width:54%;text-align:center;display:grid;gap:2px}
+#next-name{font:600 clamp(30px,10vw,54px)/1.15 var(--display)}
 #next-time{font-size:20px}
 #next-left{font:600 clamp(20px,5.6vw,27px)/1.3 var(--body);font-variant-numeric:tabular-nums}
 
@@ -86,11 +96,12 @@ h1{font-size:clamp(38px,6vw,64px);line-height:1.1}
 .voices{background:var(--turquoise-deep);color:#fff}
 .wrap{max-width:1240px;margin:auto;padding:48px var(--gutter)}
 .voices .lead,.voices .hint{color:#fff}
+.voices .lead{margin-top:6px}
 #voices{margin:24px 0 28px;border-top:1.5px solid rgb(255 255 255/.35)}
-#voices li{display:grid;gap:4px 20px;padding:14px 0;border-bottom:1.5px solid rgb(255 255 255/.35)}
+#voices li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:14px 0;border-bottom:1.5px solid rgb(255 255 255/.35)}
 .voice-name p{font-size:15px}
-.voice-actions{display:flex;gap:10px}
-.voice-pick{display:flex;flex-wrap:wrap;gap:0 24px}
+.voice-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:end}
+.voice-pick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 24px}
 .voice-tools{display:grid;gap:24px}
 .voice-tools .button{justify-self:start}
 .voice-tools .hint{font-weight:400}
@@ -130,6 +141,7 @@ dialog .hint:empty{display:none}
 .region{color:var(--soft);font-size:15px}
 
 @media (max-width:379px){
+  .labels text{font-size:20px}
   #times li{grid-template-columns:minmax(0,1fr) auto 92px;gap:0 8px;padding-inline:10px}
   #times time{font-size:18px}
   #times h3{font-size:19px}
@@ -144,16 +156,18 @@ dialog .hint:empty{display:none}
   #times time{grid-row:2;font-size:25px}
   #times .note{grid-row:3;display:block}
   #times select{grid-row:4}
-  #voices li{grid-template-columns:minmax(0,1fr) auto minmax(280px,auto);align-items:center}
+  #voices li{grid-template-columns:minmax(0,1fr) auto minmax(280px,auto);column-gap:20px}
+  .voice-pick{grid-column:auto}
   .voice-tools{grid-template-columns:minmax(0,320px) minmax(0,1fr)}
   #settings{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:900px){
-  .hero-inner{grid-template:"where dial" 1fr "sound dial" auto/minmax(0,1fr) minmax(0,560px);justify-items:start;text-align:start;padding-block:32px}
+  .hero-inner{grid-template:"language dial" auto "where dial" 1fr "sound dial" auto/minmax(0,1fr) minmax(0,560px);justify-items:start;text-align:start;padding-block:32px}
+  .language{grid-area:language;justify-self:start}
   .where{grid-area:where;align-content:start}
   .sound{grid-area:sound}
   .actions{justify-content:start}
-  .dial-space{grid-area:dial;width:min(100%,520px);justify-self:end}
+  .dial-space{grid-area:dial;width:min(100%,500px);justify-self:center}
   .times,.settings,.wrap{padding-block:64px}
 }
 @media (min-width:1120px){
@@ -164,5 +178,5 @@ dialog .hint:empty{display:none}
 #times li.is-next.is-next{background:var(--red);color:#fff}
 #times .is-next .note{color:#fff}
 @media (forced-colors:active){.tile{stroke:Canvas}.is-next{outline:3px solid Highlight}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media print{.hero .button,.sound,.voices,.settings,.closed,select{display:none!important}}
+@media (prefers-reduced-motion:reduce){body *{transition:none!important;animation:none!important}}
+@media print{.hero .button,.language,.sound,.voices,.settings,.closed,select{display:none!important}}

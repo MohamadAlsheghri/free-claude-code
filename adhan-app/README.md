@@ -9,7 +9,8 @@
 
 - الفجر، الشروق، الظهر، العصر، الغروب، المغرب، العشاء، والجمعة (عند الظهر أو بوقت ثابت حسب المسجد).
 - تحديد المدينة تلقائياً، أو بالبحث بين 34 ألف مدينة بالعربية واللاتينية، أو باختيار البلد.
-- أصوات متعددة، وصوت مستقل للفجر، وإضافة تسجيل من الجهاز.
+- ستة تسجيلات أذان، اثنان منها للفجر، ونغمة بلا صوت مؤذن، وإضافة تسجيل من الجهاز.
+- سبع لغات: العربية، الإنكليزية، التركية، الفرنسية، الألمانية، الأوردو، الإندونيسية. تُختار حسب لغة الجهاز، ويمكن تغييرها من أعلى الصفحة.
 - لكل صلاة: أذان، أو إشعار فقط، أو صامت.
 - يعمل بلا إنترنت بعد أول زيارة، ويمكن تثبيته كتطبيق.
 - ملف تقويم لثلاثين يوماً، لأن المتصفح لا يشغّل الصوت بعد إغلاقه.
@@ -28,6 +29,12 @@ npm run stamp        # after any change in public/
 ```
 
 <div dir="rtl">
+
+## إضافة لغة
+
+1. انسخ `public/i18n/en.json` باسم رمز اللغة وترجم النصوص، واترك ما بين `{}` كما هو.
+2. أضف اللغة إلى `LANGUAGES` في `public/js/i18n.js` مع اتجاه الكتابة.
+3. شغّل `npm run stamp` ثم الاختبارات. الاختبارات تكشف أي نص ناقص، وأي نص لا تتسع له الشاشة.
 
 ## النشر
 
@@ -60,6 +67,20 @@ npm run stamp        # after any change in public/
 | Adhan JS 4.4.6 | حساب المواقيت | MIT |
 | GeoNames عبر geonamescache 3.0.2 | المدن | CC BY 4.0 |
 | Unicode CLDR 49.1.0 | أسماء المدن بالعربية | Unicode 3.0 |
-| Reem Kufi، IBM Plex Sans Arabic | الخطوط | OFL 1.1 |
+| Reem Kufi، IBM Plex Sans، IBM Plex Sans Arabic | الخطوط | OFL 1.1 |
+
+### تسجيلات الأذان
+
+حُوّلت التسجيلات إلى MP3 بقناة واحدة، ووُحّد مستوى صوتها، وقُصّ الدعاء بعد الأذان من تسجيلي الدوحة.
+
+| التسجيل | المصدر | الرخصة كما ذكرها الناشر |
+|---|---|---|
+| المسجد النبوي | [ejaz215 عبر Freesound وWikimedia Commons](https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| الدوحة، وأذان الفجر من الدوحة | [Internet Archive](https://archive.org/details/adhan.recordings.from.doha.qatar) | Public Domain Mark 1.0 |
+| آدم | [Adam-synagda على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) | CC0 |
+| عاقب عزيز | [Atcovi على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3) | CC0 |
+| Fouad Adan، أذان الفجر | [Internet Archive](https://archive.org/details/AdanAlfajrFouadAdan) | Public Domain Mark 1.0 |
+
+النغمة الهادئة مولّدة بالبرنامج `tools/make-tone.py`.
 
 </div>

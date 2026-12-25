@@ -23,16 +23,17 @@ export function foldLine(line) {
   return [...out, current].join('\r\n');
 }
 
-export function calendarFile(place, settings, names, now, days = 30) {
+/** `title` names the call for a prayer; `location` is the place as the person reads it. */
+export function calendarFile(place, settings, { title: titleOf, location }, now, days = 30) {
   const today = dayIn(now, place.tz);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Miqat//Adhan//AR', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Miqat//Adhan//EN', 'CALSCALE:GREGORIAN'];
   for (let i = 0; i < days; i += 1) {
     const day = dayTimes(place, settings, addDays(today, i));
     for (const prayer of PRAYERS) {
       const id = prayer === 'dhuhr' && isFriday(day.ymd) ? 'jumuah' : prayer;
       const at = day[id];
       if (settings.alerts[id] === 'off' || at <= now || !Number.isFinite(at.getTime())) continue;
-      const title = escapeText(`أذان ${names[id]}`);
+      const title = escapeText(titleOf(id));
       lines.push(
         'BEGIN:VEVENT',
         `UID:${stamp(at)}-${id}@miqat.invalid`,
@@ -41,7 +42,7 @@ export function calendarFile(place, settings, names, now, days = 30) {
         'DURATION:PT10M',
         'TRANSP:TRANSPARENT',
         `SUMMARY:${title}`,
-        `LOCATION:${escapeText(place.name)}`,
+        `LOCATION:${escapeText(location)}`,
         'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', `DESCRIPTION:${title}`, 'END:VALARM',
         'END:VEVENT',
       );

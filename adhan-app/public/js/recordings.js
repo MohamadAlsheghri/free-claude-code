@@ -47,7 +47,7 @@ export async function listRecordings() {
   const rows = await withStore('readonly', (store) => store.getAll());
   return rows
     .filter((r) => /^own-[a-f0-9]{12}$/.test(r?.id) && r.data instanceof ArrayBuffer)
-    .map(({ id, name }) => ({ id, name: cleanText(name, 60) || 'تسجيل', detail: 'من جهازك', own: true }));
+    .map(({ id, name }) => ({ id, name: cleanText(name, 60), own: true }));
 }
 
 export async function readRecording(id) {
@@ -79,24 +79,24 @@ function duration(blob) {
   });
 }
 
-/** Check and keep a file. Throws an Error whose message can be shown as it is. */
+/** Check and keep a file. Throws an Error whose message is the key of a text to show. */
 export async function addRecording(file) {
-  if (file.size > MAX_BYTES) throw new Error('الملف أكبر من خمسة عشر ميغابايت. اختر ملفاً أصغر.');
+  if (file.size > MAX_BYTES) throw new Error('import.big');
   const data = await file.arrayBuffer();
   const type = sniffAudio(new Uint8Array(data, 0, Math.min(16, data.byteLength)));
-  if (!type) throw new Error('هذا ليس ملفاً صوتياً. اختر ملف MP3 أو M4A أو WAV أو OGG.');
+  if (!type) throw new Error('import.type');
   const seconds = await duration(new Blob([data], { type })).catch(() => 0);
-  if (!(seconds > 0)) throw new Error('لم يستطع المتصفح تشغيل هذا الملف. جرّب ملف MP3.');
-  if (seconds > 15 * 60) throw new Error('التسجيل أطول من ربع ساعة. اختر تسجيلاً أقصر.');
+  if (!(seconds > 0)) throw new Error('import.unplayable');
+  if (seconds > 15 * 60) throw new Error('import.long');
   if ((await listRecordings()).length >= MAX_RECORDINGS) {
-    throw new Error('لديك ثمانية تسجيلات، وهو الحد الأقصى. احذف واحداً ثم أعد المحاولة.');
+    throw new Error('import.many');
   }
   const id = `own-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  const name = cleanText(file.name.replace(/\.[^.]*$/, ''), 60) || 'تسجيل';
+  const name = cleanText(file.name.replace(/\.[^.]*$/, ''), 60);
   try {
     await withStore('readwrite', (store) => store.put({ id, name, data }));
   } catch {
-    throw new Error('لا توجد مساحة كافية لحفظ التسجيل على هذا الجهاز.');
+    throw new Error('import.full');
   }
   return id;
 }

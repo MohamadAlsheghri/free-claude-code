@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { BUILT_IN } from '../../public/js/voices.js';
 import { publicFile } from '../helpers.mjs';
-import { browser, DAMASCUS, open, stored, URL_ } from './browser.mjs';
+import {
+  DAMASCUS, newContext, open, stored, URL_,
+} from './browser.mjs';
 
 // Damascus, Saturday 26 December 2026: Maghrib is at 17:34, 14:34 UTC.
 const BEFORE_MAGHRIB = '2026-12-26T14:33:56Z';
@@ -73,8 +76,47 @@ test('the adhan sounds at the minute, once, and can be stopped', async () => {
   await page.context().close();
 });
 
+test('every voice that ships plays in the browser, and stops', async () => {
+  const page = await open({ settings: { place: DAMASCUS } });
+  const buttons = page.locator('#voices [data-play]');
+  assert.equal(await buttons.count(), BUILT_IN.length);
+  for (const [i, { id }] of BUILT_IN.entries()) {
+    const before = await plays(page);
+    await buttons.nth(i).click();
+    await page.waitForFunction((n) => window.played.length === n + 1, before);
+    await page.waitForTimeout(300);
+    assert.equal(await buttons.nth(i).getAttribute('aria-pressed'), 'true', `${id} did not start`);
+    await buttons.nth(i).click();
+    assert.equal(await buttons.nth(i).getAttribute('aria-pressed'), 'false', id);
+  }
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test('with browser storage blocked, the app still works for this visit', async () => {
+  const context = await newContext({ serviceWorkers: 'block' });
+  await context.addInitScript(() => {
+    for (const name of ['localStorage', 'indexedDB']) {
+      Object.defineProperty(window, name, { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    }
+  });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.goto(URL_);
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
+  await page.click('#open-places');
+  await page.fill('#city', 'حلب');
+  await page.click('#results button >> nth=0');
+  assert.equal(await page.textContent('#place-name'), 'حلب');
+  await page.click('#arm');
+  await page.waitForFunction(() => /يعمل/.test(document.getElementById('sound-status').textContent));
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
 test('two open tabs sound the adhan once', async () => {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const context = await newContext({ serviceWorkers: 'block' });
   const settings = { place: DAMASCUS };
   const pages = [];
   for (let i = 0; i < 2; i += 1) {
@@ -174,12 +216,12 @@ test('the calendar file downloads', async () => {
 });
 
 test('it opens and works with no connection after the first visit', async () => {
-  const context = await browser.newContext();
+  const context = await newContext();
   const page = await open({ context, settings: { place: DAMASCUS } });
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.goto(`${URL_}?from=homescreen`);
-  await page.waitForFunction(() => document.getElementById('next-name').textContent);
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
   assert.equal(await page.textContent('#place-name'), 'دمشق');
   await page.click('#open-places');
   await page.fill('#city', 'berlin');

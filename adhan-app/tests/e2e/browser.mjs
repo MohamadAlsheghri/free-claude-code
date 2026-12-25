@@ -15,9 +15,12 @@ after(async () => {
   server.closeAllConnections();
 });
 
+/** A browser window whose device language is Syrian Arabic unless a test says otherwise. */
+export const newContext = (options) => browser.newContext({ locale: 'ar-SY', ...options });
+
 /** Open the app. `settings` is written to storage first, once; `now` sets a running clock. */
 export async function open({ settings, now, context: given, url = URL_, ...options } = {}) {
-  const context = given ?? await browser.newContext({
+  const context = given ?? await newContext({
     viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', ...options,
   });
   const page = await context.newPage();
@@ -34,7 +37,7 @@ export async function open({ settings, now, context: given, url = URL_, ...optio
     if (value && !localStorage.getItem('miqat.settings')) localStorage.setItem('miqat.settings', value);
   }, settings ? JSON.stringify(settings) : null);
   await page.goto(url);
-  await page.waitForFunction(() => document.getElementById('next-name').textContent);
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
   return page;
 }
 

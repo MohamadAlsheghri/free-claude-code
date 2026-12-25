@@ -27,6 +27,8 @@ test('cities are found in Arabic and Latin, however they are spelled', () => {
     ['برلين', 'Berlin', 'DE'], ['München', 'Munich', 'DE'], ['köln', 'Koln', 'DE'],
     ['london', 'London', 'GB'], ['غزة', 'Gaza', 'PS'], ['القدس', 'Jerusalem', 'IL'],
     ['new york', 'New York City', 'US'], ['بغداد', 'Baghdad', 'IQ'], ['MALMÖ', 'Malmo', 'SE'],
+    ['کراچی', 'Karachi', 'PK'], ['راولپنڈی', 'Rawalpindi', 'PK'], ['İstanbul', 'Istanbul', 'TR'],
+    ['Londra', 'London', 'GB'], ['Le Caire', 'Cairo', 'EG'], ['Damaskus', 'Damascus', 'SY'],
   ]) {
     const hit = first(text);
     assert.equal(`${hit?.english}/${hit?.country}`, `${english}/${country}`, text);
@@ -41,9 +43,9 @@ test('cities are found in Arabic and Latin, however they are spelled', () => {
 
 test('a GPS fix becomes the nearest city, with the position blurred before it is kept', () => {
   const place = placeFromFix(cities, { lat: 33.5138073, lon: 36.2765279 }, 'UTC');
-  assert.deepEqual(place, { name: 'دمشق', country: 'SY', lat: 33.51, lon: 36.28, tz: 'Asia/Damascus' });
+  assert.deepEqual(place, { name: 'دمشق', latin: 'Damascus', country: 'SY', lat: 33.51, lon: 36.28, tz: 'Asia/Damascus' });
   const ocean = placeFromFix(cities, { lat: -30, lon: -110 }, 'Etc/GMT+7');
-  assert.equal(ocean.name, 'موقعي الحالي');
+  assert.equal(ocean.name, '', 'no known city: the app shows "my location"');
   assert.equal(ocean.tz, 'Etc/GMT+7');
   assert.ok(Math.abs(distanceKm(city('دمشق', 'SY'), city('بيروت', 'LB')) - 86) < 8);
 });
@@ -58,7 +60,7 @@ test('tampered settings can never get through', () => {
   };
   const s = sanitize(hostile);
   assert.deepEqual(Object.keys(s).sort(), Object.keys(defaults()).sort());
-  assert.deepEqual(s.place, { name: '<img src=x onerror=alert(1)>', country: '', lat: 33, lon: 36, tz: 'Asia/Damascus' });
+  assert.deepEqual(s.place, { name: '<img src=x onerror=alert(1)>', latin: '<img src=x onerror=alert(1)>', country: '', lat: 33, lon: 36, tz: 'Asia/Damascus' });
   assert.equal(s.method, 'auto');
   assert.equal(s.madhab, 'auto');
   assert.deepEqual(s.adjust, { ...defaults().adjust, dhuhr: 3 });
@@ -92,9 +94,10 @@ test('storage that is broken, full or blocked does not stop the app', () => {
 
 test('the calendar file is valid, complete and cannot be injected into', () => {
   const names = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة' };
-  const place = { ...city('دمشق', 'SY'), name: 'x;y,z\\w\r\nBEGIN:VEVENT' };
+  const place = city('دمشق', 'SY');
+  const words = { title: (id) => `أذان ${names[id]}`, location: 'x;y,z\\w\r\nBEGIN:VEVENT' };
   const settings = { ...defaults(), alerts: { ...defaults().alerts, asr: 'off' } };
-  const text = calendarFile(place, settings, names, new Date('2026-12-25T00:00:00Z'), 30);
+  const text = calendarFile(place, settings, words, new Date('2026-12-25T00:00:00Z'), 30);
   const lines = text.split('\r\n');
   assert.ok(lines.every((l) => new TextEncoder().encode(l).length <= 75 && !/[\r\n]/.test(l)));
   const unfolded = text.replace(/\r\n /g, '').split('\r\n');

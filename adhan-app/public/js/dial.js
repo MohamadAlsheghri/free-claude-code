@@ -40,7 +40,7 @@ export function createDial(svg) {
   svg.replaceChildren(sky, line, face, tiles, labels, sun);
 
   return {
-    draw(day, names) {
+    draw(day, nameOf) {
       const noon = (day.sunrise.getTime() + day.sunset.getTime()) / 2;
       const angle = (date) => ((date.getTime() - noon) / DAY_MS) * 2 * Math.PI;
       const horizon = point(angle(day.sunset), (OUTER + INNER) / 2)[1];
@@ -54,7 +54,7 @@ export function createDial(svg) {
         const [x, onRing] = point(angle(day[id]), LABEL);
         const y = id === 'sunrise' || id === 'maghrib' ? horizon - 14 : onRing; // sit on the line
         const side = Math.abs(x) < 25 ? 'middle' : x < 0 ? 'end' : 'start';
-        return s('text', { x: fix(x), y: fix(y), 'text-anchor': side, 'dominant-baseline': 'central' }, names[id]);
+        return s('text', { x: fix(x), y: fix(y), 'text-anchor': side, 'dominant-baseline': 'central' }, nameOf(id));
       }));
       this.angle = angle;
     },
