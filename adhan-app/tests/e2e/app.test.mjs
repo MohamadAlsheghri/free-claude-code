@@ -219,6 +219,8 @@ test('it opens and works with no connection after the first visit', async () => 
   const context = await newContext();
   const page = await open({ context, settings: { place: DAMASCUS } });
   await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // the second visit is answered by the offline copy
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
   await context.setOffline(true);
   await page.goto(`${URL_}?from=homescreen`);
   await page.waitForFunction(() => document.documentElement.classList.contains('ready'));

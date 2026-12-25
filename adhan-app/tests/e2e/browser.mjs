@@ -29,9 +29,16 @@ export async function open({ settings, now, context: given, url = URL_, ...optio
   if (now) await page.clock.install({ time: new Date(now) });
   await page.addInitScript((value) => {
     window.played = [];
+    const sounds = new Set(); // anything larger than the silent clip that unlocks sound
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (blob) => {
+      const made = create.call(URL, blob);
+      if (blob.size > 5000) sounds.add(made);
+      return made;
+    };
     const { play } = HTMLMediaElement.prototype;
     HTMLMediaElement.prototype.play = function record() {
-      if (this.src.startsWith('blob:')) window.played.push(this.src);
+      if (sounds.has(this.src)) window.played.push(this.src);
       return play.call(this);
     };
     if (value && !localStorage.getItem('miqat.settings')) localStorage.setItem('miqat.settings', value);

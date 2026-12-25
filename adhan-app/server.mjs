@@ -25,6 +25,7 @@ export function start(port = 0, root = ROOT) {
     let file;
     try {
       const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+      if (path === '/index.html') return response.writeHead(308, { Location: '/' }).end(); // as Cloudflare Pages does
       file = join(root, path.endsWith('/') ? `${path}index.html` : path);
       const hidden = file.slice(root.length).split(sep).some((part) => /^[._]/.test(part));
       if (!file.startsWith(root) || hidden || file.includes('\0') || !statSync(file).isFile()) return refuse(404);

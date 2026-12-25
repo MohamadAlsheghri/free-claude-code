@@ -1,7 +1,7 @@
 // Offline copy of the app. Every file must match the SHA-256 recorded at release, so a damaged
 // or swapped file is refused instead of being kept.
 /* build:start */
-const VERSION = '72a77d71c019';
+const VERSION = 'be5094bdde54';
 const FILES = {
   'audio/aaqib-azeez.mp3': '3/gWNEM6yixB7knjNNgRm+GmHueCKxaiIuhnf7fyhjY=',
   'audio/adam.mp3': 'CiaBT5+V/tBZxXgOFLk3A3Q8Fd8ivXRAqT+8UZgESR0=',
@@ -9,7 +9,6 @@ const FILES = {
   'audio/doha.mp3': 'M+tlt7WE3+rp660xrWEUxW3Y1ABthF5/12ZsBSz1WtA=',
   'audio/fouad-adan.mp3': 'dAipAvhgZURXsarOPhZ0gkwQSDhdXVLqPKDgz80oYKc=',
   'audio/madinah.mp3': '4gwZ/VhsTcAzO9BMQ/4fI8oBwftkAK05snbCkqlHMGA=',
-  'audio/silence.wav': 'zrLifu+w1ll4ZqgDfVoKmuFyBKtPRdak4Sb/YG3IoJ4=',
   'audio/tone.mp3': 'CqaGNiUIUVUcHt5uwAyn1ayxKlW/X2Usy9Z9h6c8dC4=',
   'data/cities.json': 'zVEAKMnVSsuh7m3w8mpNifANdc1RjzJ0Ouy15ng42+g=',
   'fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2': 'G0JEtltA5TGJxEnePOEaY6HHdabt2NnXvgXGettTWHs=',
@@ -42,7 +41,7 @@ const FILES = {
   'js/i18n.js': 'Gh9QxO+SVrQa4W/F4wdWMAL7A7v6f8g4zMztO4wCc1Y=',
   'js/methods.js': 'M0FHQAQM3DVC1JdisoXBLC6s0cSUZM0SBrBBbUWipKM=',
   'js/places.js': 'WmR23v9sJiml+JwrhVRwkErRYwr/bP4RM9VkFKgVebw=',
-  'js/player.js': 'CJpWYFSy4QNFg/PwblpttiC6/MhCZ70VThVSQa9m27s=',
+  'js/player.js': 'YsR09CmKJrD1ZRnxLytOBztmUsNiMNbxEWzQc6TkOI4=',
   'js/recordings.js': 'fk8cIPUXdC9kgE8w3QM2gUUrJmUh83EstzfUEOeROug=',
   'js/storage.js': 'I3jmRsrW/oVhypSMbjmj0xjTCa5UdpxRoLjdsOiH6z4=',
   'js/ticker-worker.js': 'HYEQO83/EFuptfn2WmjeWmywQ9+2WgKEydC4mwrXMDs=',
@@ -56,15 +55,17 @@ const FILES = {
 
 const CACHE = `miqat-${VERSION}`;
 const HOME = 'index.html';
-const isAudio = (path) => path.startsWith('audio/') && path !== 'audio/silence.wav';
+const isAudio = (path) => path.startsWith('audio/');
 
 const fetchChecked = (path) => fetch(new Request(path, {
   integrity: `sha256-${FILES[path]}`, cache: 'no-cache', credentials: 'omit',
 }));
 
 async function keep(path) {
-  const response = await fetchChecked(path);
+  let response = await fetchChecked(path);
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  // Some hosts redirect index.html to ./ and browsers refuse to open a page from a redirected copy.
+  if (response.redirected) response = new Response(response.body, { headers: response.headers });
   const cache = await caches.open(CACHE);
   await cache.put(path, response.clone());
   return response;
