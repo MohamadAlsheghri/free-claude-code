@@ -64,6 +64,8 @@
  "voice.added": "“{name}” was added and chosen for the other prayers.",
  "voice.madinah": "The Prophet’s Mosque",
  "voice.madinah.detail": "Madinah",
+ "voice.tawfiq-al-munajjid": "Tawfiq al-Munajjid",
+ "voice.tawfiq-al-munajjid.detail": "Damascus, Syria",
  "voice.doha": "Doha",
  "voice.doha.detail": "Qatar",
  "voice.adam": "Adam",

@@ -8,6 +8,12 @@ export const BUILT_IN = [
     credit: { text: 'ejaz215, edited (CC BY 3.0)', url: 'https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg' },
   },
   {
+    id: 'tawfiq-al-munajjid',
+    file: 'audio/tawfiq-al-munajjid.mp3',
+    seconds: 342,
+    credit: { text: 'Tawfiq al-Munajjid (used with permission)', url: 'https://www.youtube.com/watch?v=IJH5fMv9ALA' },
+  },
+  {
     id: 'doha',
     file: 'audio/doha.mp3',
     seconds: 140,

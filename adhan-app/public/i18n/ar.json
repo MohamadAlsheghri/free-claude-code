@@ -64,6 +64,8 @@
  "voice.added": "أُضيف «{name}» واختير لبقية الصلوات.",
  "voice.madinah": "المسجد النبوي",
  "voice.madinah.detail": "المدينة المنورة",
+ "voice.tawfiq-al-munajjid": "توفيق المنجد",
+ "voice.tawfiq-al-munajjid.detail": "دمشق، سوريا",
  "voice.doha": "الدوحة",
  "voice.doha.detail": "قطر",
  "voice.adam": "آدم",

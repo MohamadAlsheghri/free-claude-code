@@ -64,6 +64,8 @@
  "voice.added": "«{name}» شامل ہو گئی اور باقی نمازوں کے لیے منتخب ہو گئی۔",
  "voice.madinah": "مسجدِ نبوی",
  "voice.madinah.detail": "مدینہ منورہ",
+ "voice.tawfiq-al-munajjid": "توفیق المنجد",
+ "voice.tawfiq-al-munajjid.detail": "دمشق، شام",
  "voice.doha": "دوحہ",
  "voice.doha.detail": "قطر",
  "voice.adam": "آدم",

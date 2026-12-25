@@ -9,7 +9,7 @@
 
 - الفجر، الشروق، الظهر، العصر، الغروب، المغرب، العشاء، والجمعة (عند الظهر أو بوقت ثابت حسب المسجد).
 - تحديد المدينة تلقائياً، أو بالبحث بين 34 ألف مدينة بالعربية واللاتينية، أو باختيار البلد.
-- عشرة تسجيلات أذان، أربعة منها للفجر، ونغمة بلا صوت مؤذن، وإضافة تسجيل من الجهاز.
+- أحد عشر تسجيل أذان، أربعة منها للفجر، ونغمة بلا صوت مؤذن، وإضافة تسجيل من الجهاز.
 - أوقات الأيام القادمة، لأسبوع أو لثلاثين يوماً.
 - اتجاه القبلة على بوصلة تظهر عليها الشمس، فيُعرف الاتجاه بلا بوصلة في الجهاز.
 - سبع لغات: العربية، الإنكليزية، التركية، الفرنسية، الألمانية، الأوردو، الإندونيسية. تُختار حسب لغة الجهاز، ويمكن تغييرها من أعلى الصفحة.
@@ -79,6 +79,7 @@ npm run stamp        # after any change in public/
 | التسجيل | المصدر | الرخصة كما ذكرها الناشر |
 |---|---|---|
 | المسجد النبوي | [ejaz215 عبر Freesound وWikimedia Commons](https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| توفيق المنجد | [فيديو على YouTube](https://www.youtube.com/watch?v=IJH5fMv9ALA) | بموافقة صاحب التسجيل، كما أكّد صاحب المشروع. لا تشمل من ينقل التسجيل إلى مشروع آخر |
 | الدوحة، وأذان الفجر من الدوحة | [Internet Archive](https://archive.org/details/adhan.recordings.from.doha.qatar) | Public Domain Mark 1.0 |
 | آدم | [Adam-synagda على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) | CC0 |
 | عاقب عزيز | [Atcovi على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3) | CC0 |
