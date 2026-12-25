@@ -9,7 +9,9 @@
 
 - الفجر، الشروق، الظهر، العصر، الغروب، المغرب، العشاء، والجمعة (عند الظهر أو بوقت ثابت حسب المسجد).
 - تحديد المدينة تلقائياً، أو بالبحث بين 34 ألف مدينة بالعربية واللاتينية، أو باختيار البلد.
-- ستة تسجيلات أذان، اثنان منها للفجر، ونغمة بلا صوت مؤذن، وإضافة تسجيل من الجهاز.
+- عشرة تسجيلات أذان، أربعة منها للفجر، ونغمة بلا صوت مؤذن، وإضافة تسجيل من الجهاز.
+- أوقات الأيام القادمة، لأسبوع أو لثلاثين يوماً.
+- اتجاه القبلة على بوصلة تظهر عليها الشمس، فيُعرف الاتجاه بلا بوصلة في الجهاز.
 - سبع لغات: العربية، الإنكليزية، التركية، الفرنسية، الألمانية، الأوردو، الإندونيسية. تُختار حسب لغة الجهاز، ويمكن تغييرها من أعلى الصفحة.
 - لكل صلاة: أذان، أو إشعار فقط، أو صامت.
 - يعمل بلا إنترنت بعد أول زيارة، ويمكن تثبيته كتطبيق.
@@ -72,7 +74,7 @@ npm run stamp        # after any change in public/
 
 ### تسجيلات الأذان
 
-حُوّلت التسجيلات إلى MP3 بقناة واحدة، ووُحّد مستوى صوتها، وقُصّ الدعاء بعد الأذان من تسجيلي الدوحة.
+حُوّلت التسجيلات إلى MP3 بقناة واحدة، ووُحّد مستوى صوتها، وقُصّ ما قبل الأذان وما بعده حيث وُجد.
 
 | التسجيل | المصدر | الرخصة كما ذكرها الناشر |
 |---|---|---|
@@ -81,6 +83,10 @@ npm run stamp        # after any change in public/
 | آدم | [Adam-synagda على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) | CC0 |
 | عاقب عزيز | [Atcovi على Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3) | CC0 |
 | Fouad Adan، أذان الفجر | [Internet Archive](https://archive.org/details/AdanAlfajrFouadAdan) | Public Domain Mark 1.0 |
+| معظم بيك ميرزا | [تسجيله هو على Internet Archive](https://archive.org/details/IshaAzanByMoazzambegMirza07092013) | Public Domain Mark 1.0 |
+| عاصم جاويد | [تسجيله هو على Internet Archive](https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed) | CC0 |
+| أذان الفجر من كاش | [Heleste عبر radio aporee](https://archive.org/details/aporee_63024_72492) | Public Domain Mark 1.0 |
+| أذان الفجر من كالكان | [Piotrek Zyla عبر radio aporee](https://archive.org/details/aporee_58326_66906) | Public Domain Mark 1.0 |
 
 النغمة الهادئة مولّدة بالبرنامج `tools/make-tone.py`.
 

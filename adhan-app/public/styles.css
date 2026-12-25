@@ -46,7 +46,7 @@ a{color:inherit}
 .primary{background:var(--red);border-color:var(--red);color:#fff}
 select,input[type=time],input[type=search]{width:100%;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:16px/1.4 var(--body)}
 input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--cobalt);flex:none}
-input[type=range]{width:100%;min-height:44px;margin:0;accent-color:currentColor}
+input[type=range]{width:100%;min-height:44px;margin:0;accent-color:#fff}
 input:disabled{opacity:.5}
 .field{display:grid;gap:6px;font-weight:600;font-size:15px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
@@ -93,21 +93,59 @@ h1{font-size:clamp(38px,6vw,64px);line-height:1.1}
 #times h3{grid-column:1}
 #times li:not(:has(.note:not(:empty))) h3{grid-row:1/span 2}
 
+#days-title{margin:40px 0 12px;font-size:24px}
+.days{overflow-x:auto;margin-bottom:16px}
+#days{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#days :is(th,td){padding:11px 6px;text-align:center;white-space:nowrap;border-bottom:1.5px solid var(--line)}
+#days :is(th,td):first-child{position:sticky;inset-inline-start:0;padding-inline-start:0;background:var(--page);text-align:start}
+#days thead th{font:600 17px/1.3 var(--display);color:var(--soft)}
+#days tbody th{font-weight:600}
+#days .date{color:var(--soft);font-weight:400}
+#days .friday :is(th,td){background:var(--pale)}
+#days .friday th:first-child{box-shadow:inset 0 0 0 100vmax var(--pale)}
+
+.qibla{background:var(--pale)}
+.qibla .wrap{display:grid;gap:24px 56px;justify-items:center}
+.qibla-text{display:grid;gap:10px;justify-self:stretch}
+.qibla-text p{max-width:44ch}
+.qibla-now{font:600 clamp(34px,6vw,52px)/1.2 var(--display)}
+#qibla-degrees{font-family:var(--body);font-variant-numeric:tabular-nums;margin-inline-end:.3em}
+#qibla-sun{font-size:19px}
+#compass{width:min(100%,420px);height:auto}
+.compass-ring{fill:var(--page);stroke:var(--cobalt);stroke-width:6}
+.ticks line{stroke:var(--soft);stroke-width:1.5}
+#compass text{fill:var(--ink);font:500 17px var(--display);direction:ltr}
+.needle path,.hub{fill:var(--red)}
+.kaaba{fill:#111;stroke:var(--ink);stroke-width:1.5}
+.kaaba-band{fill:#e9b949}
+.compass-sun circle{fill:#e9b949}
+.compass-sun line{stroke:#e9b949;stroke-width:3;stroke-linecap:round}
+
 .voices{background:var(--turquoise-deep);color:#fff}
 .wrap{max-width:1240px;margin:auto;padding:48px var(--gutter)}
 .voices .lead,.voices .hint{color:#fff}
 .voices .lead{margin-top:6px}
-#voices{margin:24px 0 28px;border-top:1.5px solid rgb(255 255 255/.35)}
-#voices li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:14px 0;border-bottom:1.5px solid rgb(255 255 255/.35)}
-.voice-name p{font-size:15px}
-.voice-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:end}
-.voice-pick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 24px}
+#voices{display:grid;gap:36px 56px;margin:28px 0 36px}
+#voices fieldset{gap:0}
+#voices li{position:relative;display:flex;align-items:center;gap:12px;min-height:68px;padding:8px 0;border-bottom:1.5px solid rgb(255 255 255/.35)}
+#voices li:first-child{border-top:1.5px solid rgb(255 255 255/.35)}
+#voices .check{flex:1;min-height:52px;gap:14px;line-height:1.4}
+#voices .check>span{display:grid}
+.voice-name{font-weight:600;font-size:18px}
+.voice-detail{font-size:15px;font-variant-numeric:tabular-nums}
+#voices summary{min-height:52px}
+#voices li:has(input:checked) .voice-name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.play{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;border:1.5px solid #fff;border-radius:50%;background:transparent;color:#fff;cursor:pointer;touch-action:manipulation}
+.play svg{width:24px;height:24px;fill:currentColor}
+.play[aria-pressed=false] .end,.play[aria-pressed=true] .start{display:none}
+.play[aria-pressed=true]{background:#fff;color:var(--turquoise-deep)}
+#voices li:has(.play[aria-pressed=true])::after{content:"";position:absolute;inset-inline-start:0;bottom:-3px;width:calc(var(--played,0)*100%);height:4px;background:#fff}
 .voice-tools{display:grid;gap:24px}
 .voice-tools .button{justify-self:start}
 .voice-tools .hint{font-weight:400}
 .voices .check input{appearance:none;width:22px;height:22px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center}
 .voices .check input:checked::before{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
-.voices h3{font-family:var(--body);font-size:18px}
+.voice-tools h3{margin-bottom:4px}
 #import:focus-visible{outline:none}
 .field:has(#import:focus-visible) .button{outline:3px solid #fff;outline-offset:3px}
 
@@ -147,6 +185,12 @@ dialog .hint:empty{display:none}
   #times h3{font-size:19px}
   #times select{padding-inline:4px}
 }
+@media (max-width:699px){
+  #days{font-size:15px}
+  #days :is(th,td){padding-inline:3px}
+  #days thead th{font-size:15px}
+  #days .date{display:block;font-size:14px}
+}
 @media (min-width:700px){
   #times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5px;background:var(--line)}
   #times li,#times li:not(:has(.note:not(:empty))){display:grid;grid-template:auto auto minmax(24px,auto) 44px/minmax(0,1fr);gap:2px;padding:16px;background:var(--page)}
@@ -156,9 +200,9 @@ dialog .hint:empty{display:none}
   #times time{grid-row:2;font-size:25px}
   #times .note{grid-row:3;display:block}
   #times select{grid-row:4}
-  #voices li{grid-template-columns:minmax(0,1fr) auto minmax(280px,auto);column-gap:20px}
-  .voice-pick{grid-column:auto}
-  .voice-tools{grid-template-columns:minmax(0,320px) minmax(0,1fr)}
+  #voices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qibla .wrap{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+  .voice-tools{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
   #settings{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:900px){
@@ -179,4 +223,4 @@ dialog .hint:empty{display:none}
 #times .is-next .note{color:#fff}
 @media (forced-colors:active){.tile{stroke:Canvas}.is-next{outline:3px solid Highlight}}
 @media (prefers-reduced-motion:reduce){body *{transition:none!important;animation:none!important}}
-@media print{.hero .button,.language,.sound,.voices,.settings,.closed,select{display:none!important}}
+@media print{.hero .button,.language,.sound,.voices,.settings,.closed,.qibla,select{display:none!important}}

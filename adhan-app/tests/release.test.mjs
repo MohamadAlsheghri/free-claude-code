@@ -23,7 +23,9 @@ test('every voice has its file, and one always answers', () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const voice of BUILT_IN) {
     assert.match(voice.id, /^[a-z0-9-]{1,40}$/);
-    assert.equal(sniffAudio(readFileSync(publicFile(voice.file))), 'audio/mpeg', voice.file);
+    const bytes = readFileSync(publicFile(voice.file));
+    assert.equal(sniffAudio(bytes), 'audio/mpeg', voice.file);
+    assert.ok(Math.abs(bytes.length / 10_000 - voice.seconds) < 1, `${voice.id}: the length shown`); // 80 kbit/s
     assert.ok(voice.id === 'tone' || voice.credit?.text, `${voice.id} needs a credit`);
   }
   const pick = (slot, chosen = { main: 'gone', fajr: '' }) => chooseVoice(BUILT_IN, chosen, slot);

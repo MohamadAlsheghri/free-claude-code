@@ -58,18 +58,47 @@
   <section class="times" aria-labelledby="times-title">
     <h2 id="times-title" data-t="times.title">أوقات اليوم</h2>
     <ol id="times"></ol>
+    <h3 id="days-title" data-t="days.title">الأيام القادمة</h3>
+    <div class="days" role="region" aria-labelledby="days-title" tabindex="0"><table id="days" aria-labelledby="days-title"></table></div>
+    <button type="button" class="button" id="days-more" data-t="days.more">عرض ثلاثين يوماً</button>
+  </section>
+
+  <section class="qibla" id="qibla" aria-labelledby="qibla-title">
+    <div class="wrap">
+      <div class="qibla-text">
+        <h2 id="qibla-title" data-t="qibla.title">اتجاه القبلة</h2>
+        <p class="qibla-now"><span id="qibla-degrees"></span> <span id="qibla-side"></span></p>
+        <p id="qibla-sun"></p>
+        <p class="hint" data-t="qibla.measure">الدرجات من الشمال الحقيقي باتجاه عقارب الساعة.</p>
+      </div>
+      <svg id="compass" viewBox="-185 -135 370 270" aria-hidden="true" focusable="false"></svg>
+    </div>
   </section>
 
   <section class="voices" aria-labelledby="voices-title">
     <div class="wrap">
       <h2 id="voices-title" data-t="voices.title">صوت المؤذن</h2>
       <p class="lead" data-t="voices.lead">استمع واختر. لأذان الفجر صوت مستقل لأن فيه «الصلاة خير من النوم».</p>
-      <ul id="voices"></ul>
+      <div id="voices">
+        <fieldset>
+          <legend data-t="voice.fajr">للفجر</legend>
+          <ul id="voices-fajr"></ul>
+          <details id="voices-more">
+            <summary data-t="voices.plain">أصوات ليس فيها «الصلاة خير من النوم»</summary>
+            <ul id="voices-plain"></ul>
+          </details>
+        </fieldset>
+        <fieldset>
+          <legend data-t="voice.main">لبقية الصلوات</legend>
+          <ul id="voices-main"></ul>
+        </fieldset>
+      </div>
       <div class="voice-tools">
         <label class="field" id="volume-field" for="volume"><span data-t="volume">مستوى الصوت</span>
           <input type="range" id="volume" min="0" max="100" step="5">
         </label>
         <div class="field">
+          <h3 data-t="import.title">عندك أذان تحبه؟</h3>
           <label class="button" for="import" data-t="import.add">إضافة تسجيل من جهازك</label>
           <input type="file" id="import" class="visually-hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg">
           <p class="hint" id="import-status" role="status" data-t="import.hint">ملف MP3 أو M4A أو WAV أو OGG حتى خمسة عشر ميغابايت. يبقى على جهازك.</p>

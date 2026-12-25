@@ -115,8 +115,8 @@ test('every language fits small phones, tablets and laptops', async () => {
           return node.scrollWidth > node.clientWidth + 1;
         }),
         overflow: document.documentElement.scrollWidth - innerWidth,
-        // A name on the dial must not touch the edge of the screen.
-        outside: [...document.querySelectorAll('#dial text')].filter((e) => {
+        // A name on the dial or the compass must not touch the edge of the screen.
+        outside: [...document.querySelectorAll('#dial text, #compass text')].filter((e) => {
           const { left, right } = e.getBoundingClientRect();
           return left < 4 || right > innerWidth - 4;
         }).map((e) => e.textContent),

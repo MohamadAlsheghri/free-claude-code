@@ -24,7 +24,8 @@ function silence() {
   return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
 }
 
-export function createPlayer(onChange) {
+/** `onChange` hears every start and stop; `onProgress` how much has played, from 0 to 1. */
+export function createPlayer(onChange, onProgress) {
   const audio = new Audio();
   audio.preload = 'auto';
   const urls = new Map();
@@ -37,6 +38,9 @@ export function createPlayer(onChange) {
     onChange();
   };
   audio.addEventListener('ended', () => set(null));
+  audio.addEventListener('timeupdate', () => {
+    if (playing && audio.duration > 0) onProgress(audio.currentTime / audio.duration);
+  });
   audio.addEventListener('pause', () => playing && set(null)); // headset or lock-screen button
 
   /** Hold the whole sound in memory, so the adhan starts on time even if the network drops. */

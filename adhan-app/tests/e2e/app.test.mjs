@@ -78,19 +78,67 @@ test('the adhan sounds at the minute, once, and can be stopped', async () => {
 
 test('every voice that ships plays in the browser, and stops', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
-  const buttons = page.locator('#voices [data-play]');
-  assert.equal(await buttons.count(), BUILT_IN.length);
-  for (const [i, { id }] of BUILT_IN.entries()) {
+  for (const { id, fajr } of BUILT_IN) {
     const before = await plays(page);
-    await buttons.nth(i).click();
+    const button = page.locator(`#voices-${fajr ? 'fajr' : 'main'} [data-play="${id}"]`);
+    await button.click();
     await page.waitForFunction((n) => window.played.length === n + 1, before);
-    await page.waitForTimeout(300);
-    assert.equal(await buttons.nth(i).getAttribute('aria-pressed'), 'true', `${id} did not start`);
-    await buttons.nth(i).click();
-    assert.equal(await buttons.nth(i).getAttribute('aria-pressed'), 'false', id);
+    await page.waitForFunction(() => Number(document.getElementById('voices').style.getPropertyValue('--played')) > 0);
+    assert.equal(await button.getAttribute('aria-pressed'), 'true', `${id} did not start`);
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false', id);
   }
   assert.deepEqual(page.problems, []);
   await page.context().close();
+});
+
+test('Fajr and the other prayers each keep their own voice', async () => {
+  const page = await open({ settings: { place: DAMASCUS } });
+  const chosen = () => page.locator('#voices input:checked').evaluateAll((inputs) => inputs.map((i) => i.id));
+  assert.deepEqual(await chosen(), ['fajr-doha-fajr', 'main-madinah']);
+  assert.ok(await page.isHidden('#fajr-adam'), 'a voice without the Fajr words is not offered first');
+  await page.click('label:has(#main-moazzam-mirza)');
+  await page.click('#voices-more summary');
+  await page.click('label:has(#fajr-adam)');
+  assert.deepEqual((await stored(page)).voice, { main: 'moazzam-mirza', fajr: 'adam' });
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'));
+  assert.deepEqual(await chosen(), ['fajr-adam', 'main-moazzam-mirza']);
+  assert.ok(await page.isVisible('#fajr-adam'), 'the chosen voice is always in sight');
+  await page.context().close();
+});
+
+test('the coming days are listed, a week or a month', async () => {
+  const page = await open({ settings: { place: DAMASCUS, digits: 'latn', hour12: false }, now: '2026-12-25T08:00:00Z' });
+  const rows = page.locator('#days tbody tr');
+  assert.equal(await rows.count(), 7);
+  assert.deepEqual(await page.locator('#days thead th').allTextContents(), ['اليوم', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']);
+  assert.match(await rows.first().textContent(), /^السبت 26\D*12/);
+  assert.equal(await rows.first().locator('td').nth(4).textContent(), '17:34');
+  assert.match(await page.textContent('#days .friday'), /الجمعة/);
+  await page.selectOption('#hour12', '12');
+  assert.equal(await rows.first().locator('td').nth(4).textContent(), '5:34', 'the column already says evening');
+  await page.click('#days-more');
+  assert.equal(await rows.count(), 30);
+  await page.click('#days-more');
+  assert.equal(await rows.count(), 7);
+  await page.context().close();
+});
+
+test('the qibla is shown with the turn from the sun, and not inside Makkah', async () => {
+  const day = await open({ settings: { place: DAMASCUS, digits: 'latn' }, now: '2026-12-25T11:10:00Z' });
+  assert.equal(await day.textContent('#qibla-degrees'), '165°');
+  assert.equal(await day.textContent('#qibla-side'), 'جنوب');
+  assert.match(await day.textContent('#qibla-sun'), /استدر 40° إلى اليسار/);
+  assert.ok(await day.isVisible('.compass-sun'));
+  await day.context().close();
+  const night = await open({ settings: { place: DAMASCUS }, now: '2026-12-25T20:00:00Z' });
+  assert.match(await night.textContent('#qibla-sun'), /في النهار/);
+  assert.ok(await night.isHidden('.compass-sun'));
+  await night.context().close();
+  const makkah = await open();
+  assert.ok(await makkah.isHidden('#qibla'));
+  await makkah.context().close();
 });
 
 test('with browser storage blocked, the app still works for this visit', async () => {
@@ -196,10 +244,11 @@ test('a recording from the device is checked, kept, chosen and removable', async
   await send('أذان جدي.mp3', readFileSync(publicFile('audio/tone.mp3')));
   await says('أُضيف «أذان جدي»');
   await page.reload();
-  const row = page.locator('#voices li').filter({ hasText: 'أذان جدي' });
+  const row = page.locator('#voices-main li').filter({ hasText: 'أذان جدي' });
   await row.waitFor();
   assert.ok(await row.locator('input[name=voice-main]').isChecked());
-  await row.getByText('استماع', { exact: true }).click();
+  assert.equal(await page.locator('#voices-fajr li').filter({ hasText: 'أذان جدي' }).count(), 1, 'it can be the Fajr adhan too');
+  await row.locator('[data-play]').click();
   await page.waitForFunction(() => window.played.length === 1);
   await row.getByText('حذف').click();
   await row.waitFor({ state: 'detached' });

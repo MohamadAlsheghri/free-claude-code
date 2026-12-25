@@ -1,6 +1,6 @@
 import { calendarFile } from './calendar.js';
 import { createDial } from './dial.js';
-import { $, h, setText } from './dom.js';
+import { $, h, s, setText } from './dom.js';
 import { createFormat } from './format.js';
 import {
   language, LANGUAGES, localeFor, pickLanguage, setLanguage, t,
@@ -8,16 +8,23 @@ import {
 import { METHODS, methodFor } from './methods.js';
 import { loadCities, placeFromCity, placeFromFix, searchCities } from './places.js';
 import { createPlayer } from './player.js';
+import {
+  createCompass, qiblaOf, sunPosition, turn,
+} from './qibla.js';
 import { addRecording, listRecordings, removeRecording } from './recordings.js';
 import {
   ADJUSTABLE, ALERT_IDS, ALERTS, load, MAKKAH, MAX_ADJUST, save,
 } from './storage.js';
 import {
-  dayIn, dayTimes, dueEvents, fridayFrom, isFriday, nextEvent, timeline,
+  addDays, dayIn, dayTimes, dueEvents, fridayFrom, isFriday, nextEvent, timeline,
 } from './times.js';
 import { BUILT_IN, chooseVoice } from './voices.js';
 
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha', 'jumuah'];
+const COLUMNS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const SIDES = ['side.n', 'side.ne', 'side.e', 'side.se', 'side.s', 'side.sw', 'side.w', 'side.nw'];
+const WEEK = 7;
+const MONTH = 30;
 const prayerName = (id) => t(`prayer.${id}`);
 const comma = () => (LANGUAGES[language()].dir === 'rtl' ? '، ' : ', ');
 
@@ -33,12 +40,14 @@ const scriptUrl = (url) => (policy ? policy.createScriptURL(url) : url);
 
 const settings = load();
 const dial = createDial($('dial'));
-const player = createPlayer(renderPlaying);
+const compass = createCompass($('compass'));
+const player = createPlayer(renderPlaying, renderProgress);
 let recordings = [];
 let voices = [];
 let format;
 let today;
 let events = [];
+let daysShown = WEEK;
 let lastCheck = new Date();
 let lastMinute = -1;
 let serviceWorker = null;
@@ -65,6 +74,7 @@ function recompute(now = new Date()) {
   $('first-run').hidden = Boolean(settings.place);
   setText($('dates'), `${format.day(now)}\n${format.hijri(now)}`);
   renderTimes(now);
+  renderDays();
   lastMinute = -1;
   tick();
 }
@@ -88,6 +98,43 @@ function renderTimes(now) {
       ALERT_IDS.includes(id) ? alertSelect(id) : null,
     );
   }));
+}
+
+function renderDays() {
+  const rows = Array.from({ length: daysShown }, (_, i) => {
+    const day = dayTimes(place(), settings, addDays(today.ymd, i + 1));
+    return h(
+      'tr',
+      { class: isFriday(day.ymd) ? 'friday' : null },
+      h('th', { scope: 'row' }, h('span', {}, format.weekday(day.dhuhr)), ' ', h('span', { class: 'date' }, format.numericDay(day.dhuhr))),
+      ...COLUMNS.map((id) => h('td', {}, format.bareClock(day[id]))),
+    );
+  });
+  $('days').replaceChildren(
+    h('thead', {}, h('tr', {}, ...[t('days.day'), ...COLUMNS.map(prayerName)].map((name) => h('th', { scope: 'col' }, name)))),
+    h('tbody', {}, ...rows),
+  );
+  setText($('days-more'), t(daysShown === WEEK ? 'days.more' : 'days.less'));
+}
+
+function renderQibla(now) {
+  const qibla = qiblaOf(place());
+  $('qibla').hidden = qibla === null;
+  if (qibla === null) return;
+  const { azimuth, altitude } = sunPosition(now, place());
+  const up = altitude > 0;
+  compass.draw(qibla, up ? azimuth : null, SIDES.filter((_, i) => i % 2 === 0).map((key) => t(key)));
+  setText($('qibla-degrees'), format.degrees(qibla));
+  setText($('qibla-side'), t(SIDES[Math.round(qibla / 45) % 8]));
+  const by = turn(azimuth, qibla);
+  const angle = format.degrees(Math.abs(by));
+  let hint = t('qibla.wait');
+  // Near the zenith the sun points nowhere in particular.
+  if (up && altitude < 75) {
+    if (Math.abs(by) < 3) hint = t('qibla.sun');
+    else hint = by > 0 ? t('qibla.right', { angle }) : t('qibla.left', { angle });
+  }
+  setText($('qibla-sun'), hint);
 }
 
 function alertSelect(id) {
@@ -126,6 +173,7 @@ function tick() {
   if (minute !== lastMinute) {
     lastMinute = minute;
     dial.moveSun(now);
+    renderQibla(now);
     for (const row of $('times').children) {
       const id = ROWS[[...$('times').children].indexOf(row)];
       const isNext = next?.id === id && row.querySelector('time').dateTime === next.at.toISOString();
@@ -233,14 +281,64 @@ function renderPlaying() {
   if (!player.playing) hideNow();
   $('stop').hidden = !player.playing;
   for (const button of document.querySelectorAll('#voices [data-play]')) {
-    const active = button.dataset.play === player.playing;
-    setText(button, t(active ? 'voice.stop' : 'voice.listen'));
-    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-pressed', String(button.dataset.play === player.playing));
   }
+  renderProgress(0);
+}
+
+function renderProgress(played) {
+  $('voices').style.setProperty('--played', played.toFixed(4));
 }
 
 function prepareChosen() {
   for (const prayer of ['fajr', 'dhuhr']) player.prepare(voiceFor(prayer)).catch(() => {});
+}
+
+function playButton(voice) {
+  const button = h(
+    'button',
+    { type: 'button', class: 'play', 'data-play': voice.id, 'aria-pressed': 'false', 'aria-label': t('voice.listen.name', { name: voice.name }) },
+    s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, s('path', { class: 'start', d: 'M8 5v14l11-7z' }), s('path', { class: 'end', d: 'M7 7h10v10H7z' })),
+  );
+  button.addEventListener('click', () => {
+    if (player.playing === voice.id) player.stop();
+    else {
+      player.play(voice, { volume: settings.volume, title: voice.name })
+        .catch(() => setText($('import-status'), t('voice.failed', { name: voice.name })));
+    }
+  });
+  return button;
+}
+
+function deleteButton(voice) {
+  const button = h('button', { type: 'button', class: 'button', 'aria-label': t('voice.delete.name', { name: voice.name }) }, t('voice.delete'));
+  button.addEventListener('click', async () => {
+    if (player.playing === voice.id) player.stop();
+    await removeRecording(voice.id).catch(() => {});
+    player.forget(voice.id);
+    setText($('import-status'), t('voice.deleted', { name: voice.name }));
+    await refreshVoices();
+  });
+  return button;
+}
+
+/** One voice in the list for `slot`: Fajr, or the other prayers. */
+function voiceRow(voice, slot) {
+  const input = h('input', { type: 'radio', name: `voice-${slot}`, id: `${slot}-${voice.id}`, value: voice.id });
+  input.checked = voiceFor(slot === 'fajr' ? 'fajr' : 'dhuhr').id === voice.id;
+  input.addEventListener('change', () => {
+    settings.voice[slot] = voice.id;
+    persist();
+    prepareChosen();
+  });
+  const detail = voice.seconds ? `${voice.detail}${comma()}${format.length(voice.seconds)}` : voice.detail;
+  return h(
+    'li',
+    {},
+    h('label', { class: 'check' }, input, h('span', {}, h('span', { class: 'voice-name' }, voice.name), ' ', h('span', { class: 'voice-detail' }, detail))),
+    voice.own && slot === 'main' ? deleteButton(voice) : null,
+    playButton(voice),
+  );
 }
 
 function renderVoices() {
@@ -248,50 +346,15 @@ function renderVoices() {
     ...BUILT_IN.map((v) => ({ ...v, name: t(`voice.${v.id}`), detail: t(`voice.${v.id}.detail`) })),
     ...recordings.map((v) => ({ ...v, name: v.name || t('import.untitled'), detail: t('voice.own') })),
   ];
-  const chosen = { main: voiceFor('dhuhr').id, fajr: voiceFor('fajr').id };
-  const pick = (voice, slot, label) => {
-    const input = h('input', { type: 'radio', name: `voice-${slot}`, id: `${slot}-${voice.id}`, value: voice.id });
-    input.checked = chosen[slot] === voice.id;
-    input.addEventListener('change', () => {
-      settings.voice[slot] = voice.id;
-      persist();
-      prepareChosen();
-    });
-    return h('label', { class: 'check' }, input, ` ${label}`);
-  };
-  $('voices').replaceChildren(...voices.map((voice) => {
-    const listen = h('button', { type: 'button', class: 'button', 'data-play': voice.id, 'aria-pressed': 'false', 'aria-label': t('voice.listen.name', { name: voice.name }) }, t('voice.listen'));
-    listen.addEventListener('click', () => {
-      if (player.playing === voice.id) player.stop();
-      else {
-        player.play(voice, { volume: settings.volume, title: voice.name })
-          .catch(() => setText($('import-status'), t('voice.failed', { name: voice.name })));
-      }
-    });
-    let remove = null;
-    if (voice.own) {
-      remove = h('button', { type: 'button', class: 'button', 'aria-label': t('voice.delete.name', { name: voice.name }) }, t('voice.delete'));
-      remove.addEventListener('click', async () => {
-        if (player.playing === voice.id) player.stop();
-        await removeRecording(voice.id).catch(() => {});
-        player.forget(voice.id);
-        setText($('import-status'), t('voice.deleted', { name: voice.name }));
-        await refreshVoices();
-      });
-    }
-    return h(
-      'li',
-      {},
-      h('div', { class: 'voice-name' }, h('h3', {}, voice.name), h('p', {}, voice.detail)),
-      h('div', { class: 'voice-actions' }, listen, remove),
-      h(
-        'div',
-        { class: 'voice-pick', role: 'group', 'aria-label': t('voice.use', { name: voice.name }) },
-        voice.fajr ? null : pick(voice, 'main', t('voice.main')),
-        pick(voice, 'fajr', t('voice.fajr')),
-      ),
-    );
-  }));
+  const either = (v) => v.own || v.id === 'tone';
+  const plain = (v) => !v.fajr && !either(v);
+  const fill = (id, slot, list) => $(id).replaceChildren(...list.map((v) => voiceRow(v, slot)));
+  const own = voices.filter((v) => v.own);
+  const rest = voices.filter((v) => !v.own);
+  fill('voices-fajr', 'fajr', [...own, ...rest.filter((v) => !plain(v))]);
+  fill('voices-plain', 'fajr', rest.filter(plain));
+  fill('voices-main', 'main', [...own, ...rest.filter((v) => !v.fajr)]);
+  if (plain(voiceFor('fajr'))) $('voices-more').open = true;
   renderPlaying();
 }
 
@@ -525,6 +588,10 @@ $('settings').addEventListener('change', readSettings);
 $('settings').addEventListener('submit', (e) => e.preventDefault());
 $('import').addEventListener('change', (e) => importRecording(e.target));
 $('calendar').addEventListener('click', downloadCalendar);
+$('days-more').addEventListener('click', () => {
+  daysShown = daysShown === WEEK ? MONTH : WEEK;
+  renderDays();
+});
 $('volume').addEventListener('input', () => {
   settings.volume = Number($('volume').value) / 100;
   player.setVolume(settings.volume);
