@@ -40,6 +40,27 @@ test('a country lists its cities, and an unknown name gets advice', async () => 
   await page.context().close();
 });
 
+test('the city search opens empty each time, with nothing left from the last search', async () => {
+  const page = await open();
+  const search = async () => [
+    await page.inputValue('#city'), await page.inputValue('#country'), await page.locator('#results button').count(),
+  ];
+  await page.click('#open-places');
+  await page.selectOption('#country', 'GB');
+  await page.fill('#city', 'لندن');
+  await page.click('#results button >> nth=0');
+  assert.equal(await page.textContent('#place-name'), 'لندن');
+  await page.click('#open-places');
+  assert.deepEqual(await search(), ['', '', 0], 'after choosing a city');
+  await page.fill('#city', 'berlin');
+  assert.match(await page.textContent('#results'), /برلين/);
+  await page.click('#close-places');
+  await page.click('#open-places');
+  assert.deepEqual(await search(), ['', '', 0], 'after closing without a choice');
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
 test('the device location sets the city; a refusal says what to do instead', async () => {
   const allowed = await open({ geolocation: { latitude: 33.5138073, longitude: 36.2765279 }, permissions: ['geolocation'] });
   await allowed.click('#open-places');
@@ -76,6 +97,13 @@ test('the adhan sounds at the minute, once, and can be stopped', async () => {
 
 test('every voice that ships plays in the browser, and stops', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
+  for (const { id, file, seconds } of BUILT_IN) {
+    const length = await page.evaluate((src) => new Promise((resolve) => {
+      const probe = new Audio(src);
+      probe.onloadedmetadata = () => resolve(probe.duration);
+    }), file);
+    assert.ok(Math.abs(length - seconds) < 1, `${id} lasts ${length} seconds, not ${seconds}`);
+  }
   await openSheet(page, 'voices-sheet');
   assert.equal(BUILT_IN.filter((v) => v.id !== 'tone').length, 10, 'ten muezzins in all');
   for (const { id, fajr } of BUILT_IN) {

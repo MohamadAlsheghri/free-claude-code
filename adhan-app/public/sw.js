@@ -1,7 +1,7 @@
 // Offline copy of the app. Every file must match the SHA-256 recorded at release, so a damaged
 // or swapped file is refused instead of being kept.
 /* build:start */
-const VERSION = '59e1d01a6d30';
+const VERSION = 'f66cebab5b99';
 const FILES = {
   'audio/aaqib-azeez.mp3': '3/gWNEM6yixB7knjNNgRm+GmHueCKxaiIuhnf7fyhjY=',
   'audio/adam.mp3': 'CiaBT5+V/tBZxXgOFLk3A3Q8Fd8ivXRAqT+8UZgESR0=',
@@ -37,7 +37,7 @@ const FILES = {
   'icons/icon-maskable-512.png': 'RSSrchDKUq9h+FCRSg47o1FnBbThDDFfw7nTC7RXExM=',
   'icons/icon.svg': 'IJ9ZDYu+gB6GDpf66rPrAygIDUDJ+e0JHcmgApjeW2o=',
   'index.html': '5qiDVChIB3t/ev/LDnDLoXSUgBosTL5PXdqlWWoET70=',
-  'js/app.js': 'MLNf4D9PSnZoF4c+YRnOgVsQrnVfDPx+ZxafJsLZEhg=',
+  'js/app.js': 'Zz37wL4+ZcTFGKkHixZG/OhQgy+HuW8QN1ygt+84QZA=',
   'js/calendar.js': 'X1SzRCk9GGM7gCgQoh0b602T0C8a0DuXPtcWXEITbQY=',
   'js/dial.js': 'eDI0iA/wJW3ujMiLIVZE5VKi0HfTupkXp+d+L4qgkBw=',
   'js/dom.js': 's2xFzDIXcZGi25tnkIeeTV5wOqwE4nntimTrmRm2Oxo=',
@@ -46,13 +46,13 @@ const FILES = {
   'js/methods.js': 'M0FHQAQM3DVC1JdisoXBLC6s0cSUZM0SBrBBbUWipKM=',
   'js/motion.js': '39uRYB09gyCXrPRrkeEFigM5sciQpKDJocVyjOerTWI=',
   'js/places.js': 'WmR23v9sJiml+JwrhVRwkErRYwr/bP4RM9VkFKgVebw=',
-  'js/player.js': 'ui7FVTUfe2+iUXn/SX+buhWcL3N4PSZbB/z3auSPdsg=',
+  'js/player.js': 'qt9TipU3H0ra/SPUJ9N9Cfq80f+EoeCB5KY6wVa/GaE=',
   'js/qibla.js': 'W57rTZOi4nLmJxK5BV5bxcXGLA/7VDSQHWcy0zdAtt4=',
   'js/recordings.js': 'fk8cIPUXdC9kgE8w3QM2gUUrJmUh83EstzfUEOeROug=',
-  'js/storage.js': 'I3jmRsrW/oVhypSMbjmj0xjTCa5UdpxRoLjdsOiH6z4=',
+  'js/storage.js': 'nPJuLL+nyFAd0UHpB+qB6451WX81ty3n6mCbe/NfjGU=',
   'js/ticker-worker.js': 'HYEQO83/EFuptfn2WmjeWmywQ9+2WgKEydC4mwrXMDs=',
   'js/times.js': 'AFL+FQVkfsa8D6vMdfFGsKhopoYFkYRwRHbyd/bLpE8=',
-  'js/voices.js': '33nFDALvHkTWDarFpq1OeBN2Ef8WtTh7EE57Ejg1WDU=',
+  'js/voices.js': 'OMpG1+dlLDpwUY4fCIRc3HNhpRh+Aju84OxihsjGJ5w=',
   'manifest.webmanifest': 'SGHYybkiLnFHYBuemLYBsOG4pdk1vXolC0XeFSJJupE=',
   'styles.css': 'WyCmoMmzO+3NgC6eC7dgTdUK45oTYTY7LwY5FoFWgJw=',
   'vendor/adhan/adhan.js': 'DmTPDJwYicW6wNL2x3BTy+J9+5G7ablInyV+15+V+t0=',
@@ -61,7 +61,9 @@ const FILES = {
 
 const CACHE = `miqat-${VERSION}`;
 const HOME = 'index.html';
-const isAudio = (path) => path.startsWith('audio/');
+// Recordings are large, so each is kept the first time it is chosen or played. The tone stands in
+// for any of them, so it must always be there.
+const waits = (path) => path.startsWith('audio/') && path !== 'audio/tone.mp3';
 
 const fetchChecked = (path) => fetch(new Request(path, {
   integrity: `sha256-${FILES[path]}`, cache: 'no-cache', credentials: 'omit',
@@ -78,8 +80,7 @@ async function keep(path) {
 }
 
 self.addEventListener('install', (event) => {
-  // Recordings are large, so each is kept the first time it is chosen or played.
-  event.waitUntil(Promise.all(Object.keys(FILES).filter((path) => !isAudio(path)).map(keep))
+  event.waitUntil(Promise.all(Object.keys(FILES).filter((path) => !waits(path)).map(keep))
     .then(() => self.skipWaiting()));
 });
 

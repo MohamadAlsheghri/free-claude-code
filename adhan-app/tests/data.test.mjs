@@ -78,6 +78,7 @@ test('tampered settings can never get through', () => {
   for (const tz of ['Not/AZone', '../x', '', 5, 'x'.repeat(500)]) {
     assert.equal(cleanPlace({ name: 'x', lat: 1, lon: 1, tz }), null, String(tz));
   }
+  assert.equal(cleanPlace({ name: 'x', lat: 90, lon: 0, tz: 'UTC' }), null, 'no sunrise at the pole');
 });
 
 test('storage that is broken, full or blocked does not stop the app', () => {

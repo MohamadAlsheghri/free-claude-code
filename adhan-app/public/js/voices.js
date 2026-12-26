@@ -64,7 +64,7 @@ export const BUILT_IN = [
     fajr: true,
     credit: { text: 'Heleste, ambientfeel.t.me, edited (Public Domain)', url: 'https://archive.org/details/aporee_63024_72492' },
   },
-  { id: 'tone', file: 'audio/tone.mp3', seconds: 18 },
+  { id: 'tone', file: 'audio/tone.mp3', seconds: 15 },
 ];
 
 /** Chosen for Fajr, it means: no recording of its own, the same muezzin as the other prayers. */

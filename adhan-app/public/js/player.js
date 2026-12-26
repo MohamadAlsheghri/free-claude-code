@@ -32,16 +32,18 @@ export function createPlayer(onChange, onProgress) {
   const quiet = silence();
   let playing = null;
   let unlocked = false;
+  let turn = 0; // counts requests: a sound that was slow to load must not cut into a later one
+  let loading = false; // meanwhile, what the element does belongs to the sound before
 
   const set = (id) => {
     playing = id;
     onChange();
   };
-  audio.addEventListener('ended', () => set(null));
+  audio.addEventListener('ended', () => !loading && set(null));
   audio.addEventListener('timeupdate', () => {
-    if (playing && audio.duration > 0) onProgress(audio.currentTime / audio.duration);
+    if (playing && !loading && audio.duration > 0) onProgress(audio.currentTime / audio.duration);
   });
-  audio.addEventListener('pause', () => playing && set(null)); // headset or lock-screen button
+  audio.addEventListener('pause', () => playing && !loading && set(null)); // headset or lock-screen button
 
   /** Hold the whole sound in memory, so the adhan starts on time even if the network drops. */
   async function prepare(voice) {
@@ -53,8 +55,20 @@ export function createPlayer(onChange, onProgress) {
     return urls.get(voice.id);
   }
 
+  /** Ask the browser for permission to play. Call from a tap; resolves to whether it agreed. */
+  async function unlock() {
+    if (unlocked || playing) return true;
+    audio.src = quiet;
+    try {
+      await audio.play();
+      unlocked = true;
+    } catch { /* refused, or a real sound took over */ }
+    return unlocked;
+  }
+
   return {
     prepare,
+    unlock,
     get playing() { return playing; },
     get unlocked() { return unlocked; },
     get canSetVolume() {
@@ -62,38 +76,39 @@ export function createPlayer(onChange, onProgress) {
       return audio.volume === 0.5; // Safari on iPhone and iPad ignores it: only its buttons count
     },
 
-    /** Ask the browser for permission to play. Call from a tap; resolves to whether it agreed. */
-    async unlock() {
-      if (unlocked || playing) return true;
-      audio.src = quiet;
-      try {
-        await audio.play();
-        unlocked = true;
-      } catch {
-        unlocked = false;
-      }
-      return unlocked;
-    },
-
+    /** Counts as playing at once, so it can be called off while it loads. */
     async play(voice, { volume, title }) {
-      const url = await prepare(voice);
-      audio.src = url;
-      audio.volume = volume;
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title, artist: voice.name });
-      }
+      turn += 1;
+      const mine = turn;
+      if (unlocked) audio.pause();
+      else unlock(); // now: a slow connection may outlast the tap that allows sound
+      loading = true;
       set(voice.id);
       try {
+        const url = await prepare(voice);
+        if (mine !== turn) return;
+        audio.src = url;
+        audio.volume = volume;
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({ title, artist: voice.name });
+        }
         await audio.play();
+        if (mine !== turn) return;
         unlocked = true;
+        loading = false;
+        onChange();
       } catch (error) {
-        if (playing === voice.id) set(null);
+        if (mine !== turn) return;
+        loading = false;
+        set(null);
         throw error;
       }
     },
 
     stop() {
       if (!playing) return;
+      turn += 1;
+      loading = false;
       set(null);
       audio.pause();
     },

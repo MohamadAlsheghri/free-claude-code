@@ -41,7 +41,10 @@ const scriptUrl = (url) => (policy ? policy.createScriptURL(url) : url);
 
 const settings = load();
 const dial = createDial($('dial'), $('ground'));
-const player = createPlayer(renderPlaying, renderProgress);
+const player = createPlayer(() => {
+  renderPlaying();
+  renderSound();
+}, renderProgress);
 let recordings = [];
 let voices = [];
 let format;
@@ -216,6 +219,7 @@ async function callToPrayer(event) {
   try {
     await player.play(voiceFor(event.id), options);
   } catch {
+    showNow(title); // the failure took it away
     await player.play(voices.find((v) => v.id === 'tone'), options).catch(renderSound);
   }
 }
@@ -398,6 +402,9 @@ let countryName;
 let cities = null;
 
 async function openPlaces() {
+  $('city').value = ''; // a new search, without the last one's words and cities
+  $('country').value = '';
+  renderResults();
   openSheet($('places'));
   if (cities) return;
   setText($('results-status'), t('cities.loading'));
@@ -529,6 +536,7 @@ function readSettings(event) {
   persist();
   recompute();
   renderMethod();
+  if (event.target.id === 'digits') renderVoices(); // they show how long each recording is
   $('jumuah-time').disabled = settings.jumuah.mode !== 'fixed';
   for (const id of ADJUSTABLE) setText($(`adjust-${id}`), format.signed(settings.adjust[id]));
   keepAwake();
@@ -621,12 +629,14 @@ document.addEventListener('visibilitychange', () => {
   tick();
   keepAwake();
 });
-// After a reload the browser waits for a tap before it allows sound again: take the first one.
+// After a reload the browser waits for a tap or a key before it allows sound again: take the first.
 // The button does its own unlocking; doing it here too would make its click turn the sound off.
-document.addEventListener('pointerup', async ({ target }) => {
-  if ($('arm').contains(target)) return;
-  if (settings.sound && !player.unlocked && await player.unlock()) renderSound();
-});
+for (const first of ['pointerup', 'keydown']) {
+  document.addEventListener(first, async ({ target }) => {
+    if ($('arm').contains(target)) return;
+    if (settings.sound && !player.unlocked && await player.unlock()) renderSound();
+  });
+}
 
 $('volume-field').hidden = !player.canSetVolume;
 $('awake-field').hidden = !('wakeLock' in navigator);
@@ -651,6 +661,18 @@ try {
 } catch {
   setInterval(tick, 1000);
 }
+
+// The offline copy answers first, so a new release would wait for one more visit. Show it at once,
+// unless someone has already touched the page: a reload would silence the adhan.
+const hadCopy = Boolean(navigator.serviceWorker?.controller);
+navigator.serviceWorker?.addEventListener('controllerchange', () => {
+  if (hadCopy && navigator.userActivation?.hasBeenActive === false && !player.playing) {
+    location.reload();
+    return;
+  }
+  // What was loaded before the copy took over is not in it yet: the chosen recordings.
+  for (const { file } of [voiceFor('fajr'), voiceFor('dhuhr')]) if (file) fetch(file).catch(() => {});
+});
 navigator.serviceWorker?.register(scriptUrl('sw.js'))
   .then(() => navigator.serviceWorker.ready)
   .then((registration) => { serviceWorker = registration; })

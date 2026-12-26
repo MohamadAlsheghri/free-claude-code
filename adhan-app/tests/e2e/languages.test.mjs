@@ -60,7 +60,7 @@ test('a chosen language changes everything at once and is remembered', async () 
   assert.ok(await page.isHidden('#digits-field'));
   await closeSheet(page);
   await page.click('#open-places');
-  assert.equal(await page.inputValue('#country'), 'SY');
+  await page.selectOption('#country', 'SY');
   assert.match(await page.textContent('#results'), /Aleppo.*Syrien/);
   await page.click('#close-places');
   await page.reload();

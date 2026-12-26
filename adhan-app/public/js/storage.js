@@ -54,7 +54,8 @@ export function cleanPlace(raw) {
   if (!isObject(raw) || typeof raw.name !== 'string') return null;
   const { lat, lon, tz } = raw;
   const name = cleanText(raw.name);
-  if (!inRange(lat, -90, 90) || !inRange(lon, -180, 180) || !isTimeZone(tz)) return null;
+  // At the very poles there is no sunrise to count from.
+  if (!inRange(lat, -89.9, 89.9) || !inRange(lon, -180, 180) || !isTimeZone(tz)) return null;
   const country = /^[A-Z]{2}$/.test(raw.country) ? raw.country : '';
   return { name, latin: cleanText(raw.latin) || name, country, lat, lon, tz };
 }
