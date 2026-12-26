@@ -100,11 +100,11 @@ export function dayTimes(place, settings, ymd) {
   return { ymd, fajr, sunrise, dhuhr, asr, sunset, maghrib, isha, jumuah };
 }
 
-/** Every adhan from yesterday to tomorrow, in order. On Friday, Jumu'ah stands in for Dhuhr. */
-export function timeline(place, settings, now) {
+/** Every adhan from yesterday to tomorrow or later, in order. On Friday, Jumu'ah stands in for Dhuhr. */
+export function timeline(place, settings, now, daysAhead = 1) {
   const today = dayIn(now, place.tz);
   const events = [];
-  for (const offset of [-1, 0, 1]) {
+  for (let offset = -1; offset <= daysAhead; offset += 1) {
     const day = dayTimes(place, settings, addDays(today, offset));
     for (const prayer of PRAYERS) {
       const id = prayer === 'dhuhr' && isFriday(day.ymd) ? 'jumuah' : prayer;

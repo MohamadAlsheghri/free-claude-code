@@ -19,6 +19,7 @@ import {
 import {
   addDays, dayIn, dayTimes, dueEvents, fridayFrom, isFriday, nextEvent, timeline,
 } from './times.js';
+import { createTapeMaker } from './tape.js';
 import { BUILT_IN, chooseVoice, SAME } from './voices.js';
 
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha', 'jumuah'];
@@ -26,6 +27,9 @@ const COLUMNS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const SIDES = ['side.n', 'side.ne', 'side.e', 'side.se', 'side.s', 'side.sw', 'side.w', 'side.nw'];
 const WEEK = 7;
 const MONTH = 30;
+const HOUR = 3_600_000;
+const TAPE = 30 * HOUR; // opening the page once a day is enough, with some hours to spare
+const TRIAL = 'trial';
 const prayerName = (id) => t(`prayer.${id}`);
 const comma = () => (LANGUAGES[language()].dir === 'rtl' ? '، ' : ', ');
 
@@ -44,7 +48,11 @@ const dial = createDial($('dial'), $('ground'));
 const player = createPlayer(() => {
   renderPlaying();
   renderSound();
-}, renderProgress);
+  if (player.call?.id === TRIAL) showNow(t('dark.now'));
+  roll();
+}, renderProgress, () => { // the sound keeps time where the phone has stopped the clock of the page
+  if (Date.now() - lastCheck > 1500) tick();
+});
 let recordings = [];
 let voices = [];
 let format;
@@ -63,6 +71,7 @@ const voiceFor = (prayer) => chooseVoice(voices, settings.voice, prayer === 'faj
 
 function persist() {
   if (!save(settings)) setText($('sound-status'), t('storage.blocked'));
+  roll();
 }
 
 /* ---------- times ---------- */
@@ -81,6 +90,7 @@ function recompute(now = new Date()) {
   renderQibla();
   lastMinute = -1;
   tick();
+  roll();
 }
 
 function renderTimes(now) {
@@ -174,6 +184,7 @@ function tick() {
     }
     document.title = next
       ? t('title.next', { prayer: prayerName(next.id), time: format.clock(next.at) }) : t('title');
+    renderLockScreen();
   }
 }
 
@@ -198,8 +209,10 @@ function openSheet(sheet) {
 /* ---------- the adhan ---------- */
 
 /** With several tabs open, only one may sound. The lock outlives the moment, then lets go. */
-function claim(event) {
-  if (!navigator.locks) return Promise.resolve(true);
+async function claim(event) {
+  if (!navigator.locks) return true;
+  const { held } = await navigator.locks.query();
+  if (!giveUpTape && held.some(({ name }) => name === 'miqat-tape')) return false; // another tab has it
   return new Promise((resolve) => {
     navigator.locks.request(`miqat-${event.id}-${event.at.getTime()}`, { ifAvailable: true }, (lock) => {
       resolve(Boolean(lock));
@@ -214,6 +227,7 @@ async function callToPrayer(event) {
   const title = t('now', { prayer: prayerName(event.id) });
   showNow(title);
   notify(title, event);
+  if (player.tape && !player.held && player.tape.calls.some(({ at }) => at === event.at.getTime())) return;
   if (mode !== 'adhan' || !settings.sound || !player.unlocked || !(await claim(event))) return;
   const options = { volume: settings.volume, title };
   try {
@@ -256,20 +270,25 @@ function askToNotify() {
 
 function renderSound() {
   const on = settings.sound && Boolean(settings.place);
-  const working = on && player.unlocked;
+  const working = isWorking();
   $('open-places').classList.toggle('primary', !settings.place);
   $('arm').hidden = !settings.place;
   setText($('open-places'), t(settings.place ? 'city.change' : 'city.choose'));
   setText($('arm'), t(working ? 'sound.stop' : on ? 'sound.resume' : 'sound.start'));
   $('arm').classList.toggle('primary', !working);
   let status = settings.place ? t('sound.tap') : '';
-  if (working) status = t('sound.on');
+  if (working) status = t(player.tape ? 'sound.dark' : 'sound.on');
   else if (on) status = t('sound.waiting');
   setText($('sound-status'), status);
+  $('try').hidden = !settings.place || !callsInTheDark();
+  renderLockScreen();
 }
 
+/** Whether the adhan will sound, as far as the page can tell. */
+const isWorking = () => settings.sound && Boolean(settings.place) && player.unlocked && !player.held;
+
 async function toggleSound() {
-  if (settings.sound && player.unlocked) {
+  if (isWorking()) {
     settings.sound = false;
     player.stop();
   } else {
@@ -281,8 +300,99 @@ async function toggleSound() {
       return;
     }
   }
+  if (player.held) player.resume();
   persist();
   renderSound();
+}
+
+/* ---------- with the screen off ---------- */
+
+const makeTape = createTapeMaker(async (id) => {
+  const voice = voices.find((v) => v.id === id);
+  return player.read(voice).catch(() => player.read(voices.find((v) => v.id === 'tone')));
+});
+let trial = null; // when the person wants to hear whether it works
+let giveUpTape = null; // lets another tab have the tape
+let refused = false; // by the browser: wait for the next tap
+let rollTimer;
+let rolls = 0;
+
+const callsInTheDark = () => settings.screenOff ?? matchMedia('(pointer: coarse)').matches;
+
+/** Soon after the last of several changes, see that the tape fits them. */
+function roll() {
+  clearTimeout(rollTimer);
+  rollTimer = setTimeout(renewTape, 400);
+}
+
+async function renewTape() {
+  if (!settings.sound || !settings.place || !player.unlocked || !callsInTheDark()) {
+    player.unroll();
+    giveUpTape?.();
+    return;
+  }
+  // A sound in progress is left alone; what stopped the tape, a tap will end; both come back here.
+  if (player.playing || player.held || !voices.length) return;
+  if (refused || player.lost) {
+    if (trial > Date.now()) setText($('try-status'), t('dark.failed'));
+    return;
+  }
+  rolls += 1;
+  const mine = rolls;
+  const now = Date.now();
+  const calls = timeline(place(), settings, new Date(now), 2)
+    .filter(({ id }) => settings.alerts[id] === 'adhan')
+    .map(({ id, at }) => ({ id, at: at.getTime(), voice: voiceFor(id).id }))
+    .concat(trial ? { id: TRIAL, at: trial, voice: voiceFor('dhuhr').id } : [])
+    .filter(({ at }) => at > now && at < now + TAPE)
+    .sort((a, b) => a.at - b.at);
+  const { tape } = player;
+  if (tape) {
+    const plan = (list) => list.filter(({ at }) => at > now && at < tape.until).map(({ id, at, voice }) => `${id} ${at} ${voice}`).join();
+    const fresh = tape.until - now > TAPE - 6 * HOUR;
+    if (plan(tape.calls) === plan(calls) && (fresh || document.hidden)) return;
+  }
+  if (!(await takeTape())) return;
+  try {
+    const next = await makeTape(calls, now, now + TAPE);
+    if (mine !== rolls || player.playing || player.held) URL.revokeObjectURL(next.url);
+    else refused = !(await player.roll(next, settings.volume));
+  } catch { // no recording to be had, or a browser that cannot do it: the page calls by itself
+    refused = true;
+  }
+  if (refused) roll();
+}
+
+/** With several tabs open, only one plays the tape. */
+function takeTape() {
+  if (giveUpTape || !navigator.locks) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    navigator.locks.request('miqat-tape', { ifAvailable: true }, (lock) => {
+      resolve(Boolean(lock));
+      return lock ? new Promise((release) => {
+        giveUpTape = () => {
+          giveUpTape = null;
+          release();
+        };
+      }) : undefined;
+    }).catch(() => resolve(true));
+  });
+}
+
+function renderLockScreen() {
+  if (!player.tape || !('mediaSession' in navigator)) return;
+  const { call } = player;
+  let title = document.title;
+  if (call) title = call.id === TRIAL ? t('dark.now') : t('now', { prayer: prayerName(call.id) });
+  navigator.mediaSession.metadata = new MediaMetadata({ title, artist: placeName() });
+}
+
+async function tryInTheDark() {
+  if (!isWorking()) await toggleSound();
+  if (!isWorking()) return;
+  trial = Date.now() + 60_000;
+  setText($('try-status'), t('dark.tried'));
+  roll();
 }
 
 /* ---------- voices ---------- */
@@ -378,6 +488,7 @@ async function refreshVoices() {
   recordings = await listRecordings().catch(() => []);
   renderVoices();
   prepareChosen();
+  roll();
 }
 
 async function importRecording(input) {
@@ -498,6 +609,7 @@ function renderSettings() {
   $('digits-field').hidden = language() !== 'ar'; // the other languages here use 0 1 2 3
   $('hour12').value = format.hour12 ? '12' : '24';
   $('awake').checked = settings.keepAwake;
+  $('dark').checked = callsInTheDark();
   $('volume').value = Math.round(settings.volume * 100);
   $(`jumuah-${settings.jumuah.mode}`).checked = true;
   $('jumuah-time').value = settings.jumuah.time;
@@ -533,6 +645,7 @@ function readSettings(event) {
   settings.digits = $('digits').value;
   if (event.target.id === 'hour12') settings.hour12 = event.target.value === '12';
   settings.keepAwake = $('awake').checked;
+  if (event.target.id === 'dark') settings.screenOff = event.target.checked;
   settings.jumuah = { mode: $('jumuah-fixed').checked ? 'fixed' : 'dhuhr', time: $('jumuah-time').value.slice(0, 5) || '13:00' };
   persist();
   recompute();
@@ -541,6 +654,7 @@ function readSettings(event) {
   $('jumuah-time').disabled = settings.jumuah.mode !== 'fixed';
   for (const id of ADJUSTABLE) setText($(`adjust-${id}`), format.signed(settings.adjust[id]));
   keepAwake();
+  renderSound();
 }
 
 async function keepAwake() {
@@ -600,6 +714,7 @@ async function changeLanguage() {
 
 $('arm').addEventListener('click', toggleSound);
 $('stop').addEventListener('click', () => player.stop());
+$('try').addEventListener('click', tryInTheDark);
 $('open-places').addEventListener('click', openPlaces);
 for (const sheet of document.querySelectorAll('.sheet')) {
   prepareSheet(sheet);
@@ -629,13 +744,21 @@ $('volume').addEventListener('input', () => {
 document.addEventListener('visibilitychange', () => {
   tick();
   keepAwake();
+  refused = false;
+  roll();
 });
 // After a reload the browser waits for a tap or a key before it allows sound again: take the first.
+// So it goes on after a phone call or another app has stopped the tape.
 // The button does its own unlocking; doing it here too would make its click turn the sound off.
 for (const first of ['pointerup', 'keydown']) {
   document.addEventListener(first, async ({ target }) => {
     if ($('arm').contains(target)) return;
-    if (settings.sound && !player.unlocked && await player.unlock()) renderSound();
+    refused = false;
+    if (settings.sound && player.held) player.resume();
+    if (settings.sound && !player.unlocked && await player.unlock()) {
+      renderSound();
+      roll();
+    }
   });
 }
 
@@ -655,7 +778,7 @@ for (let wait = 500; ; wait = Math.min(wait * 2, 30_000)) {
 document.documentElement.classList.add('ready');
 refreshVoices();
 keepAwake();
-if (settings.sound) player.unlock().then(renderSound); // installed apps are often allowed already
+if (settings.sound) player.unlock().then(renderSound).then(roll); // installed apps are often allowed already
 
 try {
   new Worker(scriptUrl('js/ticker-worker.js')).addEventListener('message', tick);

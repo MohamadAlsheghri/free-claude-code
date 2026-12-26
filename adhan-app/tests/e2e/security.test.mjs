@@ -188,7 +188,7 @@ test('settings keep nothing beyond the chosen place and preferences', async () =
   await page.click('[data-sheet=settings-sheet]');
   await page.selectOption('#madhab', 'hanafi');
   const keys = Object.keys(await stored(page)).sort();
-  assert.deepEqual(keys, ['adjust', 'alerts', 'digits', 'hour12', 'jumuah', 'keepAwake', 'lang', 'madhab', 'method', 'place', 'sound', 'voice', 'volume']);
+  assert.deepEqual(keys, ['adjust', 'alerts', 'digits', 'hour12', 'jumuah', 'keepAwake', 'lang', 'madhab', 'method', 'place', 'screenOff', 'sound', 'voice', 'volume']);
   assert.equal(await page.evaluate(() => localStorage.length), 1);
   await page.context().close();
 });

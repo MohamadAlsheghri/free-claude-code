@@ -27,6 +27,7 @@ export function defaults() {
     hour12: null, // null: as the language does
     digits: 'arab',
     keepAwake: false,
+    screenOff: null, // call with the screen off; null: on phones and tablets
   };
 }
 
@@ -91,6 +92,7 @@ export function sanitize(raw) {
   if (typeof raw.hour12 === 'boolean') out.hour12 = raw.hour12;
   out.digits = oneOf(raw.digits, ['arab', 'latn'], 'arab');
   out.keepAwake = raw.keepAwake === true;
+  if (typeof raw.screenOff === 'boolean') out.screenOff = raw.screenOff;
   return out;
 }
 

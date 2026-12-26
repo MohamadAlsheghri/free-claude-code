@@ -169,6 +169,14 @@
     </fieldset>
 
     <fieldset>
+      <legend data-t="dark.title">الأذان والشاشة مطفأة</legend>
+      <label class="check"><input type="checkbox" id="dark" aria-describedby="dark-hint"> <span data-t="dark.label">الأذان حتى لو انطفأت الشاشة</span></label>
+      <p class="hint" id="dark-hint" data-t="dark.hint">يوقف الهاتف الصفحة عند انطفاء الشاشة إلا إذا كانت تشغّل صوتاً، فتشغّل هذه الصفحة صوتاً لا يُسمع بين الأذانين. يستهلك ذلك قليلاً من البطارية، ويوقف ما تسمعه من تطبيق آخر. لا تغلق الصفحة، وافتحها مرة كل يوم.</p>
+      <button type="button" class="button" id="try" data-t="dark.try">تجربة: أذان بعد دقيقة</button>
+      <p class="hint" id="try-status" role="status"></p>
+    </fieldset>
+
+    <fieldset>
       <legend data-t="view.title">العرض</legend>
       <label class="field" for="digits" id="digits-field"><span data-t="digits.label">شكل الأرقام</span>
         <select id="digits"><option value="arab">٠ ١ ٢ ٣</option><option value="latn">0 1 2 3</option></select>
