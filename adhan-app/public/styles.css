@@ -1,5 +1,5 @@
 /* The sky above the horizon and the earth below it. js/app.js sets data-sky to the part of the day,
-   and the page takes its colours from there. Gold is the sun, brass and gold the compass. */
+   and the page takes its colours from there. Gold is the sun. */
 @font-face{font-family:"Reem Kufi";src:url(fonts/reem-kufi-arabic-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:"Reem Kufi";src:url(fonts/reem-kufi-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0-24F,U+2000-206F}
 @font-face{font-family:"Plex Arabic";src:url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFF}
@@ -47,7 +47,7 @@ h2{font-size:clamp(26px,3.2vw,34px)}
 h3{font-size:21px}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
-.hero :focus-visible,.qibla :focus-visible,.island :focus-visible{outline-color:#fff}
+.hero :focus-visible,.island :focus-visible{outline-color:#fff}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hint{color:var(--soft);font-size:15px;max-width:64ch}
 .hint:empty{display:none}
@@ -120,8 +120,9 @@ dialog .island{position:sticky;top:auto;bottom:0;left:auto;translate:none;align-
 .bars i:nth-child(2){animation-delay:-.5s!important}.bars i:nth-child(3){animation-delay:-.25s!important}.bars i:nth-child(4){animation-delay:-.7s!important}
 @keyframes bars{to{scale:1 1}}
 
-.times,.lower{max-width:1240px;margin:auto;padding:32px var(--gutter) 0}
+.times{max-width:1240px;margin:auto;padding:32px var(--gutter) 0}
 .times h2{margin-bottom:14px}
+#qibla{margin-top:14px}
 #times,.group,.menu{border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 14px 30px -18px rgb(16 24 80/.35)}
 #times li{display:grid;grid-template-columns:minmax(0,1fr) auto 118px;align-items:center;gap:0 14px;padding:8px 14px 8px 18px;min-height:62px}
 [dir=rtl] #times li{padding:8px 18px 8px 14px}
@@ -133,38 +134,7 @@ dialog .island{position:sticky;top:auto;bottom:0;left:auto;translate:none;align-
 #times h3{grid-column:1}
 #times li:not(:has(.note:not(:empty))) h3{grid-row:1/span 2}
 
-/* Night behind the compass in every light, so that glass and brass can shine. */
-.lower{display:grid;gap:28px;padding-block:28px 12px}
-.qibla{display:grid;gap:10px;justify-items:center;text-align:center;padding:28px 16px;border-radius:32px;color:#fff;background:radial-gradient(90% 60% at 50% 46%,#1d4d7c,#0b1c47 62%,#070f2e);box-shadow:inset 0 1px 0 rgb(255 255 255/.25),0 18px 34px -20px rgb(6 12 50/.8)}
-.qibla .hint{color:#c9d6f5}
-.qibla p{max-width:44ch}
-.qibla-now{font:600 clamp(32px,6vw,46px)/1.15 var(--display)}
-#qibla-degrees{font-family:var(--body);font-variant-numeric:tabular-nums;margin-inline-end:.2em}
-#qibla-sun{font-size:19px;min-height:1.6em}
-.compass-space{width:min(100%,440px);perspective:900px}
-#compass{display:block;width:100%;height:auto;overflow:visible;transform:rotateX(calc(var(--lean-y,0)*-13deg)) rotateY(calc(var(--lean-x,0)*13deg));transition:transform .9s var(--spring)}
-#compass.live{transition:none}
-.ticks line{stroke:#bcd3f5;stroke-width:1.2}
-.ticks .main{stroke:#fff;stroke-width:2.6}
-#compass text{fill:#fff;font:500 17px var(--display);direction:ltr}
-.needle .lit{fill:#ff6a4d}.needle .shaded{fill:#b32313}
-.kaaba{stroke:#cfd8f0;stroke-width:.7;stroke-linejoin:round}
-.kaaba-roof{fill:#4a4a55}.kaaba-left{fill:#24242c}.kaaba-right{fill:#0c0c11}
-.kaaba-band,.kaaba-door{fill:#f3c04b;stroke:none}
-.compass-sun line{stroke:#ffd45e;stroke-width:2.4;stroke-linecap:round}
-.glass{pointer-events:none}
-.shine{translate:calc(var(--lean-x,0)*-9px) calc(var(--lean-y,0)*-6px);transition:translate .9s var(--spring)}
-.shine-low{translate:calc(var(--lean-x,0)*7px) calc(var(--lean-y,0)*5px);transition:translate .9s var(--spring)}
-.live :is(.shine,.shine-low){transition:none}
-.halo{fill:none;stroke:#46e3a0;stroke-width:0;opacity:0;transition:stroke-width .7s var(--spring),opacity .3s}
-.facing .halo{stroke-width:16;opacity:.9}
-.mark{display:none;fill:#fff;stroke:#5b3608;stroke-width:1}
-.live .mark{display:inline}
-.facing .mark{fill:#46e3a0}
-.facing .kaaba{stroke:#46e3a0;stroke-width:1.6}
-#compass-status:empty{display:none}
-
-.menu{align-self:center}
+.menu{max-width:1208px;margin:28px var(--gutter) 12px}
 .menu button{width:100%;min-height:66px;padding:8px 16px;display:flex;align-items:center;gap:14px;border:0;background:none;color:inherit;font:600 18px/1.35 var(--body);text-align:start;cursor:pointer;touch-action:manipulation;transition:background .3s}
 .menu button:active{background:var(--field);transition-duration:0s}
 .menu button:focus-visible{outline-offset:-4px;border-radius:20px}
@@ -288,7 +258,12 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;align-content:start}
   .actions{justify-content:start}
   .dial-space{grid-area:dial;width:min(100%,500px);justify-self:center}
   .times{padding-top:48px}
-  .lower{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;padding-block:40px 24px}
+  .menu{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:36px max(var(--gutter),calc((100% - 1208px)/2)) 24px}
+  .menu li+li{border-top:0;border-inline-start:1.5px solid var(--line)}
+  .menu button{height:100%;flex-direction:column;padding:20px 12px;text-align:center}
+  .menu .text{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start}
+  .menu .chevron{display:none}
+  .icon{width:52px;height:52px;padding:10px;border-radius:15px}
 }
 @media (min-width:1120px){
   #times{grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -297,5 +272,5 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;align-content:start}
 #times li.is-next.is-next.is-next{background:linear-gradient(100deg,var(--sky-a),var(--sky-b) 60%,var(--sky-c));color:#fff}
 #times .is-next .note{color:#fff}
 @media (forced-colors:active){.tile{stroke:Canvas}.is-next{outline:3px solid Highlight}.group input:checked{outline:3px solid Highlight}}
-@media (prefers-reduced-motion:reduce){*,::before,::backdrop{transition:none!important;animation:none!important}#dial,#compass,.next,.shine,.shine-low{transform:none!important;translate:none!important}.next{translate:none}}
-@media print{.hero .button,.language,.sound,.lower,select{display:none!important}}
+@media (prefers-reduced-motion:reduce){*,::before,::backdrop{transition:none!important;animation:none!important}#dial,.next{transform:none!important;translate:none!important}}
+@media print{.hero .button,.language,.sound,.menu,select{display:none!important}}

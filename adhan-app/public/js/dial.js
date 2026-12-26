@@ -36,15 +36,8 @@ export const skyAt = (day, now) => (
   WINDOWS.find(([from, to]) => day[from] <= now && now < day[to])?.[2] ?? 'night');
 
 /** Colour stops: how far, which colour, how solid. */
-export const stops = (...list) => list.map(([offset, color, opacity = 1]) => (
+const stops = (...list) => list.map(([offset, color, opacity = 1]) => (
   s('stop', { offset, 'stop-color': color, 'stop-opacity': opacity })));
-
-/** A soft shadow under a round thing of this size. Drawn, because Safari may cut off what stands
- *  outside a drawing that has a shadow filter. */
-export const shadow = (r) => [
-  s('radialGradient', { id: `shadow-${r}` }, ...stops([0.7, '#000', 0.6], [1, '#000', 0])),
-  s('circle', { cy: r * 0.13, r: r * 1.14, fill: `url(#shadow-${r})` }),
-];
 
 /** The same stars every night: a fixed scatter, with none on the dial itself. */
 function stars() {
@@ -70,13 +63,15 @@ export function createDial(svg, ground) {
     s(
       'defs',
       {},
+      s('radialGradient', { id: 'dial-shadow' }, ...stops([0.7, '#000', 0.6], [1, '#000', 0])),
       s('radialGradient', { id: 'dial-face', cx: 0.5, cy: 0.62, r: 0.62 }, ...stops([0, '#fff', 0.13], [0.7, '#fff', 0.03], [1, '#000', 0.34])),
       s('linearGradient', { id: 'dial-gloss', x1: 0, y1: 0, x2: 0, y2: 1 }, ...stops([0, '#fff', 0.42], [0.3, '#fff', 0.08], [0.55, '#000', 0], [1, '#000', 0.42])),
       s('radialGradient', { id: 'sun-gold', cx: 0.36, cy: 0.3, r: 0.8 }, ...stops([0, '#fffbe6'], [0.45, '#ffd45e'], [1, '#f08a1c'])),
       s('radialGradient', { id: 'sun-core', cx: 0.36, cy: 0.3, r: 0.8 }, ...stops([0, '#ff9a5c'], [1, '#c8321f'])),
       s('radialGradient', { id: 'sun-glow' }, ...stops([0, '#ffd45e', 0.85], [1, '#ffd45e', 0])),
     ),
-    ...shadow(OUTER + 5),
+    // Its shadow is drawn: Safari may cut off labels outside a drawing that has a shadow filter.
+    s('circle', { cy: 19, r: OUTER + 26, fill: 'url(#dial-shadow)' }),
     s('circle', { class: 'rim', r: OUTER + 5 }),
     s('circle', { r: INNER, fill: 'url(#dial-face)' }),
     tiles,

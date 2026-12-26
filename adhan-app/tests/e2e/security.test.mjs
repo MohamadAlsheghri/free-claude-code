@@ -36,7 +36,7 @@ test('every response carries strict security headers', async () => {
     assert.equal(headers.get('referrer-policy'), 'no-referrer');
     assert.match(headers.get('strict-transport-security'), /max-age=\d{8}/);
     assert.match(headers.get('permissions-policy'), /camera=\(\).*microphone=\(\)/);
-    assert.match(headers.get('permissions-policy'), /gyroscope=\(self\), magnetometer=\(self\)/, 'the compass, for this site alone');
+    assert.match(headers.get('permissions-policy'), /gyroscope=\(\), magnetometer=\(\)/);
   }
 });
 

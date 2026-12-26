@@ -134,17 +134,10 @@ test('the coming days are listed, a week or a month', async () => {
   await page.context().close();
 });
 
-test('the qibla is shown with the turn from the sun, and not inside Makkah', async () => {
-  const day = await open({ settings: { place: DAMASCUS, digits: 'latn' }, now: '2026-12-25T11:10:00Z' });
-  assert.equal(await day.textContent('#qibla-degrees'), '165°');
-  assert.equal(await day.textContent('#qibla-side'), 'جنوب');
-  assert.match(await day.textContent('#qibla-sun'), /استدر 40° إلى اليسار/);
-  assert.ok(await day.isVisible('.compass-sun'));
-  await day.context().close();
-  const night = await open({ settings: { place: DAMASCUS }, now: '2026-12-25T20:00:00Z' });
-  assert.match(await night.textContent('#qibla-sun'), /في النهار/);
-  assert.ok(await night.isHidden('.compass-sun'));
-  await night.context().close();
+test('the qibla is written in degrees, and not inside Makkah', async () => {
+  const page = await open({ settings: { place: DAMASCUS, digits: 'latn' } });
+  assert.match(await page.textContent('#qibla'), /^القبلة: 165° جنوب،/);
+  await page.context().close();
   const makkah = await open();
   assert.ok(await makkah.isHidden('#qibla'));
   await makkah.context().close();

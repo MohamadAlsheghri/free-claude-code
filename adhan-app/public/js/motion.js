@@ -68,7 +68,7 @@ export function prepareSheet(sheet) {
 }
 
 /** Tell the styles how far a shape leans: -1 to 1, to the right and down. */
-export function setLean(node, x, y) {
+function setLean(node, x, y) {
   const within = (n) => Math.max(-1, Math.min(1, n)).toFixed(3);
   node.style.setProperty('--lean-x', within(x));
   node.style.setProperty('--lean-y', within(y));

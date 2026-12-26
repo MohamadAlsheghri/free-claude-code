@@ -1,4 +1,4 @@
-// What moves: the sheets, the call to prayer above them, the colours of the day, and the compass.
+// What moves: the sheets, the call to prayer above them, and the colours of the day.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -65,71 +65,4 @@ test('the page has the colours of the sky at this hour', async () => {
     await page.context().close();
   }
   assert.equal(seen.size, 6, 'the browser\'s own bar changes with it');
-});
-
-/** Stand in for the sensor of a phone. `iphone` readings look the way Safari sends them. */
-const aim = (page, heading, { iphone = false, accuracy = 10 } = {}) => page.evaluate(([degrees, apple, error]) => {
-  clearInterval(window.sensor);
-  window.sensor = setInterval(() => {
-    const reading = apple
-      ? Object.assign(new Event('deviceorientation'), { webkitCompassHeading: degrees, webkitCompassAccuracy: error, beta: 5, gamma: 5 })
-      : new DeviceOrientationEvent('deviceorientationabsolute', { absolute: true, alpha: 360 - degrees, beta: 5, gamma: 5 });
-    window.dispatchEvent(reading);
-  }, 16);
-}, [heading, iphone, accuracy]);
-const hint = (page, pattern) => page.waitForFunction((p) => new RegExp(p).test(document.getElementById('qibla-sun').textContent), pattern);
-const PHONE = { settings: { place: DAMASCUS, digits: 'latn' }, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-
-test('the compass turns with the phone and says when it faces the qibla', async () => {
-  for (const iphone of [false, true]) {
-    const page = await open(PHONE);
-    await page.evaluate((apple) => {
-      if (apple) {
-        delete window.ondeviceorientationabsolute; // Safari does not have it
-        DeviceOrientationEvent.requestPermission = async () => (navigator.userActivation.isActive ? 'granted' : 'denied');
-      }
-    }, iphone);
-    await aim(page, 60, { iphone });
-    await page.click('#compass'); // the compass itself starts it, as well as its button
-    // Damascus: the qibla is at 165 degrees, and magnetic north 5 degrees east of true north.
-    await hint(page, '^استدر 99° إلى اليمين');
-    assert.equal(await page.textContent('#compass-start'), 'إيقاف البوصلة');
-    await aim(page, 180, { iphone });
-    await hint(page, '^استدر 20° إلى اليسار');
-    assert.equal(await page.locator('.facing').count(), 0);
-    await aim(page, 160, { iphone });
-    await hint(page, 'أنت الآن باتجاه القبلة');
-    assert.equal(await page.locator('.facing').count(), 1);
-    if (iphone) {
-      await aim(page, 160, { iphone, accuracy: -1 });
-      await page.waitForFunction(() => /ضعيفة/.test(document.getElementById('compass-status').textContent));
-    }
-    await page.click('#compass-start');
-    await hint(page, 'الشمس');
-    assert.equal(await page.locator('.facing, .live').count(), 0);
-    assert.deepEqual(page.problems, []);
-    await page.context().close();
-  }
-});
-
-test('without a compass or permission, the page says what to do', async () => {
-  const says = (page, pattern) => page.waitForFunction((p) => new RegExp(p).test(document.getElementById('compass-status').textContent), pattern);
-  const page = await open(PHONE);
-  await page.click('#compass-start');
-  await says(page, 'لم تصل قراءة');
-  await page.evaluate(() => { DeviceOrientationEvent.requestPermission = async () => 'denied'; });
-  await page.click('#compass-start');
-  await says(page, 'لم يُسمح بحسّاس الحركة');
-  await page.evaluate(() => { DeviceOrientationEvent.requestPermission = async () => 'granted'; });
-  await page.route('**/data/magnetic.json', (route) => route.abort());
-  await page.reload();
-  await aim(page, 60);
-  await page.click('#compass-start');
-  await says(page, 'بيانات الشمال');
-  assert.equal(await page.locator('.live').count(), 0, 'no direction rather than a wrong one');
-  assert.deepEqual(page.problems, []);
-  await page.context().close();
-  const laptop = await open({ settings: { place: DAMASCUS } });
-  assert.ok(await laptop.isHidden('#compass-start'), 'a laptop has none');
-  await laptop.context().close();
 });

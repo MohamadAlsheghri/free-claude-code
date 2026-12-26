@@ -27,7 +27,7 @@ test('every language has every text, with the same blanks to fill and no markup'
 });
 
 test('every text the app asks for exists, and none is left over', () => {
-  const code = ['app', 'compass', 'recordings', 'i18n'].map((name) => read(`js/${name}.js`)).join('\n');
+  const code = ['app', 'recordings', 'i18n'].map((name) => read(`js/${name}.js`)).join('\n');
   const used = new Set([
     ...[...html.matchAll(/data-t(?:-label|-placeholder)?="([^"]+)"/g)].map((m) => m[1]),
     ...[...code.matchAll(/'([a-z]+(?:\.[a-z0-9]+)*)'/g)].map((m) => m[1]).filter((k) => k in texts.ar),

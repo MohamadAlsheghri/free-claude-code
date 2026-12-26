@@ -1,21 +1,17 @@
 import { calendarFile } from './calendar.js';
-import { mayHaveCompass, watchHeading } from './compass.js';
 import { createDial, skyAt } from './dial.js';
 import { $, h, s, setText } from './dom.js';
 import { createFormat } from './format.js';
 import {
   language, LANGUAGES, localeFor, pickLanguage, setLanguage, t,
 } from './i18n.js';
-import { declination, loadMagnetic } from './magnetic.js';
 import { METHODS, methodFor } from './methods.js';
 import {
-  leanable, lower, prepareSheet, raise, setLean,
+  leanable, lower, prepareSheet, raise,
 } from './motion.js';
 import { loadCities, placeFromCity, placeFromFix, searchCities } from './places.js';
 import { createPlayer } from './player.js';
-import {
-  createCompass, qiblaOf, sunPosition, turn,
-} from './qibla.js';
+import { qiblaOf } from './qibla.js';
 import { addRecording, listRecordings, removeRecording } from './recordings.js';
 import {
   ADJUSTABLE, ALERT_IDS, ALERTS, load, MAKKAH, MAX_ADJUST, save,
@@ -45,7 +41,6 @@ const scriptUrl = (url) => (policy ? policy.createScriptURL(url) : url);
 
 const settings = load();
 const dial = createDial($('dial'), $('ground'));
-const compass = createCompass($('compass'));
 const player = createPlayer(renderPlaying, renderProgress);
 let recordings = [];
 let voices = [];
@@ -53,11 +48,6 @@ let format;
 let today;
 let events = [];
 let daysShown = WEEK;
-let magnetic = null;
-let stopCompass = null;
-let heading = null; // where the device points, from true north, while its compass is on
-let facing = false;
-let lean = [0, 0];
 let lastCheck = new Date();
 let lastMinute = -1;
 let serviceWorker = null;
@@ -85,6 +75,7 @@ function recompute(now = new Date()) {
   setText($('dates'), `${format.day(now)}\n${format.hijri(now)}`);
   renderTimes(now);
   renderDays();
+  renderQibla();
   lastMinute = -1;
   tick();
 }
@@ -127,95 +118,11 @@ function renderDays() {
   setText($('days-more'), t(daysShown === WEEK ? 'days.more' : 'days.less'));
 }
 
-function renderQibla(now) {
+function renderQibla() {
   const qibla = qiblaOf(place());
   $('qibla').hidden = qibla === null;
-  if (qibla === null) {
-    endCompass();
-    return;
-  }
-  const { azimuth, altitude } = sunPosition(now, place());
-  const up = altitude > 0;
-  const live = heading !== null;
-  const by = turn(live ? heading : azimuth, qibla);
-  // Once facing it, a trembling hand does not count as turning away.
-  const faces = live && Math.abs(by) < (facing ? 7 : 4);
-  if (faces && !facing) navigator.vibrate?.(60);
-  facing = faces;
-  compass.draw({
-    qibla, heading, facing, sunAt: up ? azimuth : null, sides: SIDES.filter((_, i) => i % 2 === 0).map((key) => t(key)),
-  });
-  setText($('qibla-degrees'), format.degrees(qibla));
-  setText($('qibla-side'), t(SIDES[Math.round(qibla / 45) % 8]));
-
-  const angle = format.degrees(Math.abs(by));
-  let hint = t('qibla.wait');
-  if (facing) hint = t('compass.facing');
-  else if (live) hint = by > 0 ? t('compass.right', { angle }) : t('compass.left', { angle });
-  else if (up && altitude < 75) { // near the zenith the sun points nowhere in particular
-    if (Math.abs(by) < 3) hint = t('qibla.sun');
-    else hint = by > 0 ? t('qibla.right', { angle }) : t('qibla.left', { angle });
-  }
-  $('qibla-sun').setAttribute('aria-live', facing ? 'polite' : 'off'); // read out only the arrival
-  setText($('qibla-sun'), hint);
-}
-
-/* ---------- the device's own compass ---------- */
-
-let frame = 0;
-function readCompass(reading) {
-  lean = lean.map((old, i) => old + (reading.lean[i] / 30 - old) * 0.2);
-  setLean($('compass-space'), ...lean);
-  if (!stopCompass) return;
-  setText($('compass-status'), t(reading.weak ? 'compass.weak' : 'compass.hold'));
-  if (reading.heading === null) return;
-  const now = new Date();
-  const north = declination(magnetic, now, place());
-  // Follow the readings smoothly: they jump by a few degrees even on a table.
-  heading = heading === null ? reading.heading + north
-    : heading + turn(heading, reading.heading + north) * 0.25;
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => renderQibla(now));
-}
-
-function renderCompass() {
-  $('compass-start').hidden = !mayHaveCompass();
-  setText($('compass-start'), t(stopCompass ? 'compass.stop' : 'compass.start'));
-  setText($('compass-status'), '');
-}
-
-function endCompass() {
-  if (!stopCompass) return;
-  stopCompass();
-  stopCompass = null;
-  heading = null;
-  lean = [0, 0];
-  setLean($('compass-space'), 0, 0);
-  cancelAnimationFrame(frame);
-  renderCompass();
-}
-
-async function toggleCompass() {
-  if (stopCompass) {
-    endCompass();
-    renderQibla(new Date());
-    return;
-  }
-  $('compass-start').disabled = true;
-  // Both at once: iPhones ask for permission only while the tap is still fresh.
-  const [watch, model] = await Promise.allSettled([watchHeading(readCompass), loadMagnetic()]);
-  let problem = '';
-  if (watch.status === 'rejected') problem = watch.reason.message;
-  else if (model.status === 'rejected') {
-    watch.value();
-    problem = 'compass.nodata';
-  } else {
-    stopCompass = watch.value;
-    magnetic = model.value;
-  }
-  $('compass-start').disabled = false;
-  renderCompass();
-  if (problem) setText($('compass-status'), t(problem));
+  if (qibla === null) return;
+  setText($('qibla'), t('qibla', { angle: format.degrees(qibla), side: t(SIDES[Math.round(qibla / 45) % 8]) }));
 }
 
 function alertSelect(id) {
@@ -255,7 +162,6 @@ function tick() {
     lastMinute = minute;
     dial.moveSun(now);
     renderSky(now);
-    renderQibla(now);
     for (const row of $('times').children) {
       const id = ROWS[[...$('times').children].indexOf(row)];
       const isNext = next?.id === id && row.querySelector('time').dateTime === next.at.toISOString();
@@ -667,7 +573,6 @@ async function useLanguage(id) {
   renderSettings();
   renderVoices();
   renderSound();
-  renderCompass();
   renderCredits();
   renderCountries();
   renderResults();
@@ -701,10 +606,7 @@ $('settings').addEventListener('change', readSettings);
 $('settings').addEventListener('submit', (e) => e.preventDefault());
 $('import').addEventListener('change', (e) => importRecording(e.target));
 $('calendar').addEventListener('click', downloadCalendar);
-$('compass-start').addEventListener('click', toggleCompass);
-$('compass').addEventListener('click', () => { if (!stopCompass && !$('compass-start').hidden) $('compass-start').click(); });
 leanable($('dial-space'));
-leanable($('compass-space'));
 $('voice-fajr').addEventListener('change', () => chooseFor('fajr', $('voice-fajr').value));
 $('days-more').addEventListener('click', () => {
   daysShown = daysShown === WEEK ? MONTH : WEEK;

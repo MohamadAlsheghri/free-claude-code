@@ -55,22 +55,10 @@
   <section class="times" aria-labelledby="times-title">
     <h2 id="times-title" data-t="times.title">أوقات اليوم</h2>
     <ol id="times"></ol>
+    <p class="hint" id="qibla"></p>
   </section>
 
-  <div class="lower">
-    <section class="qibla" id="qibla" aria-labelledby="qibla-title">
-      <h2 id="qibla-title" data-t="qibla.title">اتجاه القبلة</h2>
-      <p class="qibla-now"><span id="qibla-degrees"></span> <span id="qibla-side"></span></p>
-      <div class="compass-space" id="compass-space">
-        <svg id="compass" viewBox="-165 -136 330 272" aria-hidden="true" focusable="false"></svg>
-      </div>
-      <p id="qibla-sun" aria-live="off"></p>
-      <button type="button" class="button primary" id="compass-start" hidden data-t="compass.start">تشغيل البوصلة</button>
-      <p class="hint" id="compass-status" role="status"></p>
-      <p class="hint" data-t="qibla.measure">الدرجات من الشمال الحقيقي باتجاه عقارب الساعة.</p>
-    </section>
-
-    <ul class="menu" id="menu">
+  <ul class="menu" id="menu">
     <li><button type="button" data-sheet="voices-sheet">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="line" d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.4a8 8 0 0 1 0 11.2"/></svg>
       <span class="text"><span data-t="voices.title">صوت المؤذن</span> <span class="value" id="voice-now"></span></span>
@@ -96,8 +84,7 @@
       <span class="text"><span data-t="about.title">الخصوصية والمصادر</span></span>
       <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
     </button></li>
-    </ul>
-  </div>
+  </ul>
 </main>
 
 <footer><p data-t="privacy.times">الأوقات محسوبة فلكياً، وقد تختلف دقائق عن مسجدك، فاعتمد توقيته عند الاختلاف.</p></footer>
@@ -215,8 +202,7 @@
   <ul id="credits">
     <li><span data-t="credits.times">حساب المواقيت:</span> <bdi>Adhan JS (MIT)</bdi></li>
     <li><span data-t="credits.cities">المدن:</span> <bdi>GeoNames (CC BY 4.0)</bdi></li>
-    <li><span data-t="credits.north">الشمال المغناطيسي:</span> <bdi>World Magnetic Model 2025, NOAA and BGS (Public Domain)</bdi></li>
-    <li><span data-t="credits.fonts">الخطوط:</span> <bdi>Reem Kufi, IBM Plex Sans Arabic (OFL 1.1)</bdi></li>
+      <li><span data-t="credits.fonts">الخطوط:</span> <bdi>Reem Kufi, IBM Plex Sans Arabic (OFL 1.1)</bdi></li>
   </ul>
 </dialog>
 
