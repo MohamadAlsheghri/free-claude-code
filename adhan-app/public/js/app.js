@@ -5,7 +5,7 @@ import { createFormat } from './format.js';
 import {
   language, LANGUAGES, localeFor, pickLanguage, setLanguage, t,
 } from './i18n.js';
-import { METHODS, methodFor } from './methods.js';
+import { METHODS, methodFor, mosqueFor } from './methods.js';
 import {
   leanable, lower, prepareSheet, raise,
 } from './motion.js';
@@ -521,8 +521,9 @@ function renderSettings() {
 }
 
 function renderMethod() {
+  const mosque = mosqueFor(place(), settings)?.name;
   setText($('method-now'), settings.method === 'auto'
-    ? t('method.now', { method: t(`m.${methodFor(place().country)}`) }) : '');
+    ? t(mosque ? 'method.mosque' : 'method.now', { method: t(`m.${methodFor(place().country)}`), mosque }) : '');
 }
 
 function readSettings(event) {

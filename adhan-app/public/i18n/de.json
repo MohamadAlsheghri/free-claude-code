@@ -97,6 +97,7 @@
  "method.label": "Institution",
  "method.auto": "Nach Land",
  "method.now": "Zurzeit verwendet: {method}",
+ "method.mosque": "Zurzeit verwendet: {method}, mit den Minuten von {mosque}",
  "asr.label": "Asr-Zeit",
  "asr.shafi": "Mehrheit: Schatten gleich Höhe",
  "asr.hanafi": "Hanafitisch: Schatten doppelt so lang",

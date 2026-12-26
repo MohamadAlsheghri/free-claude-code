@@ -97,6 +97,7 @@
  "method.label": "Authority",
  "method.auto": "By country",
  "method.now": "In use now: {method}",
+ "method.mosque": "In use now: {method}, with the minutes of {mosque}",
  "asr.label": "Asr time",
  "asr.shafi": "Majority: shadow equals height",
  "asr.hanafi": "Hanafi: shadow is twice the height",

@@ -97,6 +97,7 @@
  "method.label": "Autorité",
  "method.auto": "Selon le pays",
  "method.now": "Utilisée actuellement : {method}",
+ "method.mosque": "Utilisée actuellement : {method}, avec les minutes de {mosque}",
  "asr.label": "Heure de l’Asr",
  "asr.shafi": "Majorité : ombre égale à la hauteur",
  "asr.hanafi": "Hanafite : ombre double de la hauteur",

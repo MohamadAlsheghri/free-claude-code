@@ -22,6 +22,23 @@ test('matches a published timetable: Raleigh, 12 July 2015, ISNA, Hanafi', () =>
   assert.deepEqual(shown, ['04:42', '06:08', '13:21', '18:22', '20:32', '21:57']);
 });
 
+test('in Middlesbrough the times are those its central mosque shows, until the person chooses otherwise', () => {
+  const place = city('Middlesbrough', 'GB');
+  const ids = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  const shown = (where, patch = {}) => {
+    const day = dayTimes(where, with_(patch), { year: 2026, month: 12, day: 26 });
+    return ids.map((id) => clock(day[id], where.tz));
+  };
+  const mosque = ['06:47', '08:31', '12:15', '13:41', '15:50', '17:30'];
+  const method = ['06:44', '08:27', '12:10', '13:30', '15:47', '17:23'];
+  assert.deepEqual(shown(place), mosque);
+  assert.deepEqual(shown({ ...place, lat: 54.56, lon: -1.21 }), mosque, 'by the position of the device too');
+  assert.deepEqual(shown(place, { adjust: { ...defaults().adjust, asr: -2 } })[3], '13:39', 'own minutes come on top');
+  assert.deepEqual(shown(place, { method: 'moonsighting' }), method, 'a chosen method is left as it is');
+  assert.equal(shown(place, { madhab: 'hanafi' })[0], '06:44');
+  assert.deepEqual(shown(city('London', 'GB')), ['06:24', '08:06', '12:06', '13:41', '16:00', '17:34'], 'other towns keep theirs');
+});
+
 // How far the sun can move in one minute, in degrees: the error allowed is one minute.
 const MINUTE = 0.25;
 

@@ -97,6 +97,7 @@
  "method.label": "ادارہ",
  "method.auto": "ملک کے مطابق",
  "method.now": "اس وقت زیرِ استعمال: {method}",
+ "method.mosque": "اس وقت زیرِ استعمال: {method}، {mosque} کے منٹوں کے ساتھ",
  "asr.label": "عصر کا وقت",
  "asr.shafi": "جمہور: سایہ قد کے برابر",
  "asr.hanafi": "حنفی: سایہ قد سے دگنا",

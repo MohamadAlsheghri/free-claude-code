@@ -97,6 +97,7 @@
  "method.label": "الجهة المعتمدة",
  "method.auto": "حسب البلد",
  "method.now": "المستعملة الآن: {method}",
+ "method.mosque": "المستعملة الآن: {method}، مع دقائق {mosque}",
  "asr.label": "وقت العصر",
  "asr.shafi": "الجمهور: ظل الشيء مثله",
  "asr.hanafi": "الحنفي: ظل الشيء مثلاه",

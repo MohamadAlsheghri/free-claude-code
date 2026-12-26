@@ -61,5 +61,21 @@ const METHOD_OF = new Map(
 );
 const HANAFI = new Set('PK IN BD AF UZ KZ KG TJ TM'.split(' '));
 
+// Towns where the app follows a mosque: the minutes its own table adds to the country's method.
+const MOSQUES = [
+  {
+    name: 'Middlesbrough Central Masjid',
+    town: 'Middlesbrough',
+    country: 'GB',
+    // From its table for one day, 26 December 2026. The rest of the year is still to be compared.
+    minutes: { fajr: 3, sunrise: 4, dhuhr: 5, asr: 11, maghrib: 3, isha: 7 },
+  },
+];
+
+/** The mosque whose minutes apply, unless the person has chosen a method or an Asr themselves. */
+export const mosqueFor = ({ latin, country }, { method, madhab }) => (
+  method === 'auto' && madhab === 'auto'
+    ? MOSQUES.find((m) => m.town === latin && m.country === country) : undefined);
+
 export const methodFor = (country) => METHOD_OF.get(country) ?? 'mwl';
 export const madhabFor = (country) => (HANAFI.has(country) ? 'hanafi' : 'shafi');

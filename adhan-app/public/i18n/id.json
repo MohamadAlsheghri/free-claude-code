@@ -97,6 +97,7 @@
  "method.label": "Lembaga",
  "method.auto": "Menurut negara",
  "method.now": "Yang dipakai sekarang: {method}",
+ "method.mosque": "Yang dipakai sekarang: {method}, dengan menit dari {mosque}",
  "asr.label": "Waktu Asar",
  "asr.shafi": "Mayoritas: bayangan sama dengan tinggi",
  "asr.hanafi": "Hanafi: bayangan dua kali tinggi",

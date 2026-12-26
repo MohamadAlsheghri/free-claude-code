@@ -2,7 +2,9 @@
 import {
   Coordinates, HighLatitudeRule, Madhab, PolarCircleResolution, PrayerTimes,
 } from '../vendor/adhan/adhan.js';
-import { METHODS, madhabFor, methodFor } from './methods.js';
+import {
+  METHODS, madhabFor, methodFor, mosqueFor,
+} from './methods.js';
 
 export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 export const DAY_MS = 86_400_000;
@@ -71,7 +73,8 @@ function parameters(place, settings, ymd, coordinates) {
   params.madhab = madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
   params.highLatitudeRule = HighLatitudeRule.recommended(coordinates);
   params.polarCircleResolution = PolarCircleResolution.AqrabYaum;
-  Object.assign(params.adjustments, settings.adjust);
+  const mosque = mosqueFor(place, settings)?.minutes ?? {};
+  for (const [id, own] of Object.entries(settings.adjust)) params.adjustments[id] = own + (mosque[id] ?? 0);
   // Umm al-Qura delays Isha from 90 to 120 minutes in Ramadan.
   if (method === 'makkah' && isRamadan(ymd)) params.ishaInterval = 120;
   return params;

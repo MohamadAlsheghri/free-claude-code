@@ -97,6 +97,7 @@
  "method.label": "Kurum",
  "method.auto": "Ülkeye göre",
  "method.now": "Şu an kullanılan: {method}",
+ "method.mosque": "Şu an kullanılan: {method}, {mosque} dakikalarıyla",
  "asr.label": "İkindi vakti",
  "asr.shafi": "Çoğunluk: gölge boya eşit",
  "asr.hanafi": "Hanefi: gölge boyun iki katı",

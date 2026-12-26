@@ -261,6 +261,18 @@ test('method and manual minutes change the times shown', async () => {
   await page.context().close();
 });
 
+test('a town that follows its mosque shows the mosque\'s times and says so', async () => {
+  const place = { name: 'Middlesbrough', latin: 'Middlesbrough', country: 'GB', lat: 54.576, lon: -1.235, tz: 'Europe/London' };
+  const page = await open({ settings: { place, digits: 'latn', hour12: false }, now: '2026-12-26T05:00:00Z' });
+  const shown = await page.locator('#times time').allTextContents();
+  for (const time of ['06:47', '08:31', '12:15', '13:41', '15:50', '17:30']) assert.ok(shown.includes(time), `${time} in ${shown}`);
+  await openSheet(page, 'settings-sheet');
+  assert.match(await page.textContent('#method-now'), /Middlesbrough Central Masjid/);
+  await page.selectOption('#madhab', 'hanafi');
+  assert.doesNotMatch(await page.textContent('#method-now'), /Masjid/);
+  await page.context().close();
+});
+
 test('a recording from the device is checked, kept, chosen and removable', async () => {
   const page = await open({ settings: { place: DAMASCUS } });
   const send = (name, buffer) => page.setInputFiles('#import', { name, mimeType: 'audio/mpeg', buffer });
