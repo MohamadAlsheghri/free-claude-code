@@ -135,7 +135,7 @@
  "country": "Pays",
  "country.all": "Tous les pays",
  "city": "Ville",
- "city.example": "Paris ou باريس",
+ "city.hint": "Écrivez le nom d’une ville",
  "cities": "Villes",
  "cities.loading": "Chargement de la liste des villes…",
  "cities.failed": "La liste des villes n’a pas été chargée. Vérifiez votre connexion, puis fermez cette fenêtre et rouvrez-la.",

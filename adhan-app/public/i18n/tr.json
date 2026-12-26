@@ -135,7 +135,7 @@
  "country": "Ülke",
  "country.all": "Tüm ülkeler",
  "city": "Şehir",
- "city.example": "İstanbul",
+ "city.hint": "Şehir adını yazın",
  "cities": "Şehirler",
  "cities.loading": "Şehir listesi yükleniyor…",
  "cities.failed": "Şehir listesi yüklenemedi. Bağlantınızı denetleyin, bu pencereyi kapatıp yeniden açın.",

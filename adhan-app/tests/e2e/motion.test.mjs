@@ -24,6 +24,10 @@ test('the sheets rise, can be pulled down, and give the focus back', async () =>
     await still();
     const box = await page.locator(`#${id}`).boundingBox();
     assert.ok(Math.abs(box.y + box.height - 844) < 1 && box.y >= 20, `${id} rests on the bottom edge: ${JSON.stringify(box)}`);
+    const focus = () => page.evaluate(() => [document.activeElement.className || document.activeElement.localName, getComputedStyle(document.activeElement).outlineStyle]);
+    assert.deepEqual(await focus(), ['h2', 'none'], 'no ring until a key is used');
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await focus(), ['close', 'solid']);
     await page.keyboard.press('Escape');
     await closed();
     assert.equal(await page.evaluate(() => document.activeElement.dataset.sheet), id);

@@ -135,7 +135,7 @@
  "country": "Negara",
  "country.all": "Semua negara",
  "city": "Kota",
- "city.example": "Jakarta",
+ "city.hint": "Ketik nama kota",
  "cities": "Daftar kota",
  "cities.loading": "Memuat daftar kota…",
  "cities.failed": "Daftar kota gagal dimuat. Periksa koneksi Anda, lalu tutup jendela ini dan buka lagi.",

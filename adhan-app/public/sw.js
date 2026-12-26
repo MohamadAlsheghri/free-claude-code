@@ -1,7 +1,7 @@
 // Offline copy of the app. Every file must match the SHA-256 recorded at release, so a damaged
 // or swapped file is refused instead of being kept.
 /* build:start */
-const VERSION = 'f66cebab5b99';
+const VERSION = 'b5091467128e';
 const FILES = {
   'audio/aaqib-azeez.mp3': '3/gWNEM6yixB7knjNNgRm+GmHueCKxaiIuhnf7fyhjY=',
   'audio/adam.mp3': 'CiaBT5+V/tBZxXgOFLk3A3Q8Fd8ivXRAqT+8UZgESR0=',
@@ -24,19 +24,19 @@ const FILES = {
   'fonts/reem-kufi-arabic-wght-normal.woff2': 'v9lOILIRS2N9/pe7swIXV248irVpsdqqE6fL33LZERg=',
   'fonts/reem-kufi-latin-ext-wght-normal.woff2': 'b5MBDaPRVsSpMd+jwjnRpy5owP5YoqIwuOQC7MnBuCk=',
   'fonts/reem-kufi-latin-wght-normal.woff2': 'dVKVHTpKf7GiDYMkNBtXIPs+6vclFsCGqC7YAWTVROs=',
-  'i18n/ar.json': 'n0RwrfLxxIyyU4n6qytKfgzGGC0928TBY1gxYosWHZk=',
-  'i18n/de.json': '7KD863AiGYrQH5FjxCtRqWxfZ9NM0CKrLsF3ITXaW4M=',
-  'i18n/en.json': 'As6fgoXB+hl0vnIFvOhtXLEmxSHStOUjNmG1gwzhiks=',
-  'i18n/fr.json': 'IC4heSzIEy5uxmmOJVnQGDOWMjvGygEeZcUUI85mmcI=',
-  'i18n/id.json': 'KUK/fzrMfKIC0yXFaPhQZd4BmPb+x6pacvd8B+kClKU=',
-  'i18n/tr.json': 'mWXVqL6E3fvHlc0jkZMgPdLSsCRMtNQ8b4fXqRj1dXI=',
-  'i18n/ur.json': 'mSrLo7ZiNSkKtYv9/MW1qDmCCG44hpUGEtGkQUNFvow=',
+  'i18n/ar.json': 'RCnHbAs4t4+mOCzPodhqE/vz3zZcCSoKOJOgVD/8cdw=',
+  'i18n/de.json': 'yjLRmMbp1Z0pZ9hPgPY8brPNsoFKRd00aBMpgtzUBFQ=',
+  'i18n/en.json': 'Pf/FI7c5Zzm7h+nwSULxPllddekGyWaouK59HVYtSRw=',
+  'i18n/fr.json': '2znLtI/OPrf2aSUzzYPY88WRS97M12rC/+YrW1gGSLo=',
+  'i18n/id.json': 'zkHbgTuzb09C3dEeXuW4bxhr+VvFNaMlYmMIZ7OglYo=',
+  'i18n/tr.json': 'fNagehfdpYSg8DVrD0NvRxXTItfIaymCIGWCEGUxj3o=',
+  'i18n/ur.json': 'xIGywguSdP0D0uqz/WERTpdBTtNj6L5578o4je8FPZk=',
   'icons/apple-touch-icon.png': '7BFiNfOvkI98db8W6WVXf+nlnxrmlsBrTyb+pMfnVH0=',
   'icons/icon-192.png': 'Fr+9gNmJoFnptaYl57UBpBP7Z1TCGUb+JBddiatfg4U=',
   'icons/icon-512.png': 'orKOUIZN2w75csDNNYuHwOk0nVaVehl+694vd1Sp/Xo=',
   'icons/icon-maskable-512.png': 'RSSrchDKUq9h+FCRSg47o1FnBbThDDFfw7nTC7RXExM=',
   'icons/icon.svg': 'IJ9ZDYu+gB6GDpf66rPrAygIDUDJ+e0JHcmgApjeW2o=',
-  'index.html': '5qiDVChIB3t/ev/LDnDLoXSUgBosTL5PXdqlWWoET70=',
+  'index.html': 'jG5v6P3UczVehktpWVru+/nDbSwTVk81BW2F5Rp6oEk=',
   'js/app.js': 'Zz37wL4+ZcTFGKkHixZG/OhQgy+HuW8QN1ygt+84QZA=',
   'js/calendar.js': 'X1SzRCk9GGM7gCgQoh0b602T0C8a0DuXPtcWXEITbQY=',
   'js/dial.js': 'eDI0iA/wJW3ujMiLIVZE5VKi0HfTupkXp+d+L4qgkBw=',
@@ -44,7 +44,7 @@ const FILES = {
   'js/format.js': 'PUc+IWYrJvGcRBT0IUzTvzglVllkXpzSZ4mZ2HknzGQ=',
   'js/i18n.js': 'Gh9QxO+SVrQa4W/F4wdWMAL7A7v6f8g4zMztO4wCc1Y=',
   'js/methods.js': 'M0FHQAQM3DVC1JdisoXBLC6s0cSUZM0SBrBBbUWipKM=',
-  'js/motion.js': '39uRYB09gyCXrPRrkeEFigM5sciQpKDJocVyjOerTWI=',
+  'js/motion.js': '9rqHSBXnaCx08skkEfOX16QDP/WLiESunq2zdbk+FAc=',
   'js/places.js': 'WmR23v9sJiml+JwrhVRwkErRYwr/bP4RM9VkFKgVebw=',
   'js/player.js': 'qt9TipU3H0ra/SPUJ9N9Cfq80f+EoeCB5KY6wVa/GaE=',
   'js/qibla.js': 'W57rTZOi4nLmJxK5BV5bxcXGLA/7VDSQHWcy0zdAtt4=',
@@ -54,7 +54,7 @@ const FILES = {
   'js/times.js': 'AFL+FQVkfsa8D6vMdfFGsKhopoYFkYRwRHbyd/bLpE8=',
   'js/voices.js': 'OMpG1+dlLDpwUY4fCIRc3HNhpRh+Aju84OxihsjGJ5w=',
   'manifest.webmanifest': 'SGHYybkiLnFHYBuemLYBsOG4pdk1vXolC0XeFSJJupE=',
-  'styles.css': 'WyCmoMmzO+3NgC6eC7dgTdUK45oTYTY7LwY5FoFWgJw=',
+  'styles.css': 'dVEIh3RBypju8uEpuGdrCuABfmZOVd83tMOKiLBVCTE=',
   'vendor/adhan/adhan.js': 'DmTPDJwYicW6wNL2x3BTy+J9+5G7ablInyV+15+V+t0=',
 };
 /* build:end */

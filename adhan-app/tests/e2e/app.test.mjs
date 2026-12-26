@@ -57,6 +57,7 @@ test('the city search opens empty each time, with nothing left from the last sea
   await page.click('#close-places');
   await page.click('#open-places');
   assert.deepEqual(await search(), ['', '', 0], 'after closing without a choice');
+  assert.equal(await page.getAttribute('#city', 'placeholder'), 'اكتب اسم المدينة', 'a hint that names no city');
   assert.deepEqual(page.problems, []);
   await page.context().close();
 });

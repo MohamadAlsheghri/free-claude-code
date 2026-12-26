@@ -47,6 +47,8 @@ h2{font-size:clamp(26px,3.2vw,34px)}
 h3{font-size:21px}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.sheet h2:focus{outline:none}
+::placeholder{color:var(--soft);opacity:1}
 .hero :focus-visible,.island :focus-visible{outline-color:#fff}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hint{color:var(--soft);font-size:15px;max-width:64ch}
@@ -213,7 +215,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;align-content:start}
 #credits{display:grid;gap:6px;font-size:15px}
 
 #places{height:100dvh}
-#results button{width:100%;min-height:52px;padding:8px 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;border:0;border-bottom:1.5px solid var(--line);background:none;color:inherit;font:17px/1.4 var(--body);text-align:start;cursor:pointer}
+#results button{width:100%;min-height:52px;padding:8px 4px;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:0 12px;border:0;border-bottom:1.5px solid var(--line);background:none;color:inherit;font:17px/1.4 var(--body);text-align:start;cursor:pointer}
 #results button:hover{background:var(--field)}
 .city{font-weight:600}
 .region{color:var(--soft);font-size:15px}

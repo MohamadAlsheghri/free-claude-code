@@ -135,7 +135,7 @@
  "country": "Land",
  "country.all": "Alle Länder",
  "city": "Stadt",
- "city.example": "Berlin oder برلين",
+ "city.hint": "Stadtnamen eingeben",
  "cities": "Städte",
  "cities.loading": "Die Städteliste wird geladen…",
  "cities.failed": "Die Städteliste konnte nicht geladen werden. Prüfen Sie die Verbindung, schließen Sie dieses Fenster und öffnen Sie es wieder.",

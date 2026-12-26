@@ -37,7 +37,7 @@ test('the page opens in the language of the device', async () => {
     // A text without a translation would show its key, and Arabic must not remain elsewhere.
     assert.deepEqual(copy.filter((text) => text in texts.ar), [], id);
     if (LANGUAGES[id].dir === 'ltr') {
-      assert.deepEqual(copy.filter((text) => /[\u0600-\u06ff]/.test(text) && text !== texts[id]['city.example']), [], id);
+      assert.deepEqual(copy.filter((text) => /[\u0600-\u06ff]/.test(text)), [], id);
     }
     assert.deepEqual(page.problems, []);
     await page.context().close();

@@ -8,6 +8,8 @@ export function raise(sheet) {
   if (!sheet.open) {
     page.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
     sheet.showModal();
+    // Start at the title. Left alone, the focus goes to the close button, and iPhones draw a ring on it.
+    sheet.querySelector('h2').focus({ preventScroll: true });
     sheet.scrollTop = 0;
     sheet.getBoundingClientRect(); // lay it out below the edge, so that it has a way to travel
   }
@@ -26,6 +28,7 @@ export async function lower(sheet) {
 /** Escape, the round button, a tap outside, or pulling its head down: each lowers a sheet. */
 export function prepareSheet(sheet) {
   const head = sheet.querySelector('.sheet-head');
+  head.querySelector('h2').tabIndex = -1; // can hold the focus, but is no stop for the Tab key
   sheet.addEventListener('cancel', (event) => {
     if (event.target !== sheet) return; // a file picker inside says "cancel" too
     event.preventDefault();

@@ -135,7 +135,7 @@
  "country": "Country",
  "country.all": "All countries",
  "city": "City",
- "city.example": "London or لندن",
+ "city.hint": "Type a city name",
  "cities": "Cities",
  "cities.loading": "Loading the city list…",
  "cities.failed": "The city list did not load. Check your connection, then close this window and open it again.",
