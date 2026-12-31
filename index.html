@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types miqat">
+<title>ميقات: أوقات الأذان</title>
+<meta name="description" content="أوقات الصلاة والأذان بأصوات مؤذنين مختلفين، حسب مدينتك، بلا حساب وبلا تتبّع. Prayer times and adhan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a46b8">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="ميقات Miqat">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<div id="page">
+<header class="hero">
+  <div class="hero-inner">
+    <div class="language">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M4.4 7.4h15.2M4.4 16.6h15.2"/></svg>
+      <select id="lang" aria-label="اللغة" data-t-label="language"></select>
+    </div>
+    <div class="where">
+      <h1 id="place-name">مكة المكرمة</h1>
+      <p id="dates"></p>
+    </div>
+    <div class="dial-space" id="dial-space">
+      <svg id="ground" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false"></svg>
+      <svg id="dial" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false"></svg>
+      <div class="next" id="next">
+        <p id="next-name"></p>
+        <p id="next-time"></p>
+        <p id="next-left" role="timer" aria-live="off"></p>
+      </div>
+    </div>
+    <div class="sound">
+      <p id="first-run" hidden data-t="first">هذه أوقات مكة المكرمة. حدّد مدينتك لتظهر أوقاتها.</p>
+      <div class="actions">
+        <button type="button" class="button primary" id="arm" data-t="sound.start">تشغيل الأذان</button>
+        <button type="button" class="button" id="open-places" data-t="city.change">تغيير المدينة</button>
+      </div>
+      <p id="sound-status" role="status"></p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <noscript><p class="noscript" data-t="noscript">يحتاج هذا التطبيق إلى تفعيل JavaScript لحساب الأوقات على جهازك.</p></noscript>
+
+  <section class="times" aria-labelledby="times-title">
+    <h2 id="times-title" data-t="times.title">أوقات اليوم</h2>
+    <ol id="times"></ol>
+    <p class="hint" id="qibla"></p>
+  </section>
+
+  <ul class="menu" id="menu">
+    <li><button type="button" data-sheet="voices-sheet">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="line" d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.4a8 8 0 0 1 0 11.2"/></svg>
+      <span class="text"><span data-t="voices.title">صوت المؤذن</span> <span class="value" id="voice-now"></span></span>
+      <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
+    </button></li>
+    <li><button type="button" data-sheet="days-sheet">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="line" d="M5 6.5h14v13H5zM5 10.5h14M8.5 4v4M15.5 4v4"/><path d="M8 13h3v3H8z"/></svg>
+      <span class="text"><span data-t="days.title">الأيام القادمة</span></span>
+      <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
+    </button></li>
+    <li><button type="button" data-sheet="settings-sheet">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="line" d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h9M19 17h1"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="12" r="2.6"/><circle cx="16" cy="17" r="2.6"/></svg>
+      <span class="text"><span data-t="settings.title">الإعدادات</span></span>
+      <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
+    </button></li>
+    <li><button type="button" data-sheet="closed-sheet">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4a5.5 5.5 0 0 0-5.5 5.5c0 4-2 5.5-2 6.5h15c0-1-2-2.5-2-6.5A5.5 5.5 0 0 0 12 4z"/><path class="line" d="M10 19.2h4"/></svg>
+      <span class="text"><span data-t="closed.title">الأذان والصفحة مغلقة</span></span>
+      <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
+    </button></li>
+    <li><button type="button" data-sheet="about-sheet">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l7 2.7v5.3c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.2z"/><path class="line dark" d="M8.8 12l2.3 2.3 4.3-4.6"/></svg>
+      <span class="text"><span data-t="about.title">الخصوصية والمصادر</span></span>
+      <svg class="chevron" viewBox="0 0 10 16" aria-hidden="true" focusable="false"><path d="M2 2l6 6-6 6"/></svg>
+    </button></li>
+  </ul>
+</main>
+
+<footer><p data-t="privacy.times">الأوقات محسوبة فلكياً، وقد تختلف دقائق عن مسجدك، فاعتمد توقيته عند الاختلاف.</p></footer>
+</div>
+
+<div class="island" id="now-playing" role="alert" hidden>
+  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <p id="now-text"></p>
+  <button type="button" class="button" id="stop" data-t="now.stop">إيقاف الصوت</button>
+</div>
+
+<dialog class="sheet" id="voices-sheet" aria-labelledby="voices-sheet-title">
+  <div class="sheet-head">
+    <h2 id="voices-sheet-title" data-t="voices.title">صوت المؤذن</h2>
+    <button type="button" class="close" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <div id="voices">
+    <fieldset>
+      <legend data-t="voices.lead">اختر مؤذناً لكل الصلوات</legend>
+      <ul id="voices-main" class="group"></ul>
+    </fieldset>
+    <div class="fajr">
+      <label for="voice-fajr" data-t="voice.fajr">أذان الفجر</label>
+      <div class="with-play"><select id="voice-fajr" aria-describedby="fajr-hint"></select><span id="fajr-play"></span></div>
+      <p class="hint" id="fajr-hint" data-t="voice.fajr.hint">فيه «الصلاة خير من النوم»، فله تسجيل مستقل.</p>
+    </div>
+  </div>
+  <label class="field" id="volume-field" for="volume"><span data-t="volume">مستوى الصوت</span>
+    <input type="range" id="volume" min="0" max="100" step="5">
+  </label>
+  <div class="field import">
+    <h3 data-t="import.title">عندك أذان تحبه؟</h3>
+    <label class="button" for="import" data-t="import.add">إضافة تسجيل من جهازك</label>
+    <input type="file" id="import" class="visually-hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg">
+    <p class="hint" id="import-status" role="status" data-t="import.hint">ملف MP3 أو M4A أو WAV أو OGG حتى خمسة عشر ميغابايت. يبقى على جهازك.</p>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="days-sheet" aria-labelledby="days-sheet-title">
+  <div class="sheet-head">
+    <h2 id="days-sheet-title" data-t="days.title">الأيام القادمة</h2>
+    <button type="button" class="close" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <div class="days" role="region" aria-labelledby="days-sheet-title" tabindex="0"><table id="days" aria-labelledby="days-sheet-title"></table></div>
+  <button type="button" class="button" id="days-more" data-t="days.more">عرض ثلاثين يوماً</button>
+</dialog>
+
+<dialog class="sheet" id="settings-sheet" aria-labelledby="settings-sheet-title">
+  <div class="sheet-head">
+    <h2 id="settings-sheet-title" data-t="settings.title">الإعدادات</h2>
+    <button type="button" class="close" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <form id="settings" autocomplete="off">
+    <fieldset>
+      <legend data-t="jumuah.title">صلاة الجمعة</legend>
+      <label class="check"><input type="radio" name="jumuah-mode" id="jumuah-dhuhr" value="dhuhr"> <span data-t="jumuah.dhuhr">وقت الظهر</span></label>
+      <label class="check"><input type="radio" name="jumuah-mode" id="jumuah-fixed" value="fixed"> <span data-t="jumuah.fixed">وقت ثابت حسب مسجدك</span></label>
+      <label class="field" for="jumuah-time"><span data-t="jumuah.time">وقت أذان الجمعة</span>
+        <input type="time" id="jumuah-time" required>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="method.title">طريقة الحساب</legend>
+      <label class="field" for="method"><span data-t="method.label">الجهة المعتمدة</span>
+        <select id="method" aria-describedby="method-now"></select>
+      </label>
+      <p class="hint" id="method-now"></p>
+      <label class="field" for="madhab"><span data-t="asr.label">وقت العصر</span>
+        <select id="madhab">
+          <option value="auto" data-t="method.auto">حسب البلد</option>
+          <option value="shafi" data-t="asr.shafi">الجمهور: ظل الشيء مثله</option>
+          <option value="hanafi" data-t="asr.hanafi">الحنفي: ظل الشيء مثلاه</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset class="adjust">
+      <legend data-t="adjust.title">تعديل الدقائق</legend>
+      <p class="hint" data-t="adjust.hint">إذا اختلف وقت مسجدك، فأضف دقائق أو أنقصها.</p>
+      <div id="adjust"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="dark.title">الأذان والشاشة مطفأة</legend>
+      <label class="check"><input type="checkbox" id="dark" aria-describedby="dark-hint"> <span data-t="dark.label">الأذان حتى لو انطفأت الشاشة</span></label>
+      <p class="hint" id="dark-hint" data-t="dark.hint">يوقف الهاتف الصفحة عند انطفاء الشاشة إلا إذا كانت تشغّل صوتاً، فتشغّل هذه الصفحة صوتاً لا يُسمع بين الأذانين. يستهلك ذلك قليلاً من البطارية، ويوقف ما تسمعه من تطبيق آخر. لا تغلق الصفحة، وافتحها مرة كل يوم.</p>
+      <button type="button" class="button" id="try" data-t="dark.try">تجربة: أذان بعد دقيقة</button>
+      <p class="hint" id="try-status" role="status"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="view.title">العرض</legend>
+      <label class="field" for="digits" id="digits-field"><span data-t="digits.label">شكل الأرقام</span>
+        <select id="digits"><option value="arab">٠ ١ ٢ ٣</option><option value="latn">0 1 2 3</option></select>
+      </label>
+      <label class="field" for="hour12"><span data-t="clock.label">نظام الساعة</span>
+        <select id="hour12"><option value="12" data-t="clock.12">صباحاً ومساءً</option><option value="24" data-t="clock.24">أربع وعشرون ساعة</option></select>
+      </label>
+      <label class="check" id="awake-field"><input type="checkbox" id="awake"> <span data-t="awake">إبقاء الشاشة مضاءة</span></label>
+    </fieldset>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="closed-sheet" aria-labelledby="closed-sheet-title">
+  <div class="sheet-head">
+    <h2 id="closed-sheet-title" data-t="closed.title">الأذان والصفحة مغلقة</h2>
+    <button type="button" class="close" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <p data-t="closed.text">المتصفح لا يسمح لأي موقع بتشغيل الصوت بعد إغلاقه. أضف أوقات الثلاثين يوماً القادمة إلى تقويم جهازك، فينبّهك التقويم حتى لو كان المتصفح مغلقاً.</p>
+  <button type="button" class="button primary" id="calendar" data-t="closed.button">تنزيل ملف التقويم</button>
+  <p class="hint" id="calendar-status" role="status" data-t="closed.hint">تقويم Apple يحفظ التنبيه عند كل أذان. تقويم Google يستعمل إعداد التنبيه الخاص به.</p>
+</dialog>
+
+<dialog class="sheet" id="about-sheet" aria-labelledby="about-sheet-title">
+  <div class="sheet-head">
+    <h2 id="about-sheet-title" data-t="about.title">الخصوصية والمصادر</h2>
+    <button type="button" class="close" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <h3 data-t="privacy.title">خصوصيتك</h3>
+  <p data-t="privacy.data">كل الحسابات تجري على جهازك. لا حساب ولا إعلانات ولا تتبّع، وموقعك لا يُرسل إلى أي جهة.</p>
+  <h3 data-t="credits.title">المصادر والتراخيص</h3>
+  <ul id="credits">
+    <li><span data-t="credits.times">حساب المواقيت:</span> <bdi>Adhan JS (MIT)</bdi></li>
+    <li><span data-t="credits.cities">المدن:</span> <bdi>GeoNames (CC BY 4.0)</bdi></li>
+      <li><span data-t="credits.fonts">الخطوط:</span> <bdi>Reem Kufi, IBM Plex Sans Arabic (OFL 1.1)</bdi></li>
+  </ul>
+</dialog>
+
+<dialog class="sheet" id="places" aria-labelledby="places-title">
+  <div class="sheet-head">
+    <h2 id="places-title" data-t="places.title">أين أنت؟</h2>
+    <button type="button" class="close" id="close-places" aria-label="إغلاق" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <button type="button" class="button primary" id="locate" data-t="locate">تحديد موقعي تلقائياً</button>
+  <p class="hint" id="locate-status" role="status"></p>
+  <label class="field" for="country"><span data-t="country">البلد</span>
+    <select id="country"><option value="" data-t="country.all">كل البلدان</option></select>
+  </label>
+  <label class="field" for="city"><span data-t="city">المدينة</span>
+    <input type="search" id="city" placeholder="اكتب اسم المدينة" data-t-placeholder="city.hint" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search">
+  </label>
+  <ul id="results" aria-label="المدن" data-t-label="cities"></ul>
+  <p class="hint" id="results-status" role="status"></p>
+</dialog>
+
+</body>
+</html>
